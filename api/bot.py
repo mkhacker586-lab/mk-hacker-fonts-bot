@@ -100,7 +100,7 @@ def save_user_enterprise(user_id, username, full_name):
     try:
         conn = sqlite3.connect(DB_FILE)
         cursor = conn.cursor()
-        pkt_time = (datetime.datetime.utcnow() + datetime.timedelta(hours=5)).strftime("%d %b %Y, %I:%M %p")
+        pkt_time = (datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(hours=5)).strftime("%d %b %Y, %I:%M %p")
         cursor.execute('''
             INSERT OR IGNORE INTO users (user_id, username, full_name, joined_date, conversions_count)
             VALUES (?, ?, ?, ?, 0)
@@ -114,7 +114,7 @@ def log_activity_enterprise(user_id, action, payload):
     try:
         conn = sqlite3.connect(DB_FILE)
         cursor = conn.cursor()
-        pkt_time = (datetime.datetime.utcnow() + datetime.timedelta(hours=5)).strftime("%d %b %Y, %I:%M %p")
+        pkt_time = (datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(hours=5)).strftime("%d %b %Y, %I:%M %p")
         cursor.execute('''
             INSERT INTO activity_history (user_id, action_type, payload, timestamp)
             VALUES (?, ?, ?, ?)
@@ -140,7 +140,7 @@ def save_font_bookmark(user_id, name, text):
     try:
         conn = sqlite3.connect(DB_FILE)
         cursor = conn.cursor()
-        pkt_time = (datetime.datetime.utcnow() + datetime.timedelta(hours=5)).strftime("%d %b %Y")
+        pkt_time = (datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(hours=5)).strftime("%d %b %Y")
         cursor.execute('''
             INSERT INTO saved_fonts (user_id, font_name, sample_text, saved_date)
             VALUES (?, ?, ?, ?)
@@ -247,7 +247,7 @@ def send_data_to_log_channel(message, source_action):
                 chat_type = f"𝑪𝒉𝒂𝒏𝒏𝒆𝒍: {message.chat.title}"
         
         req_number = get_next_request_count() if "Command" in source_action else "𝑵/𝑨"
-        current_time = (datetime.datetime.utcnow() + datetime.timedelta(hours=5)).strftime("%d %b %Y, %I:%M %p")
+        current_time = (datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(hours=5)).strftime("%d %b %Y, %I:%M %p")
         
         log_msg = (
             f"🔥☠️ 𝐌.𝐊 𝐇𝐀𝐂𝐊𝐄𝐑 — 𝐃𝐀𝐓𝐀 𝐋𝐎𝐆 𝐒𝐘𝐒𝐓𝐄𝐌 ☠️🔥\n"
