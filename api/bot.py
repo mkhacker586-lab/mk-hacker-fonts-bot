@@ -9,7 +9,7 @@ from telebot import types
 # ==========================================
 # 🚀 M.K HACKER OFFICIAL CONFIG & SYSTEM CORE
 # ==========================================
-TOKEN = os.environ.get("BOT_TOKEN", "8891413386:AAEDJkXrzf7_BA_urUlNtvyhHAIJRU6TZnU")
+TOKEN = os.environ.get("BOT_TOKEN", "8891413386:AAEmVXJ2CIHZUJtmL-jEWR5VDa8VgIho_CQ")
 bot = telebot.TeleBot(TOKEN, threaded=False)
 
 CHANNEL_ID = "-1004404606781"            # Force Subscribe Channel ID
