@@ -23,37 +23,25 @@ BOT_NAME = "😈😘么𝐌.𝐊 𝐇𝐀𝐂𝐊𝐄𝐑 𝐅𝐎𝐍𝐓'𝐒 
 BOT_USERNAME = "@MK_HACKER_FONTS_BOT"
 
 DB_FILE = "/tmp/hacker_bot_pro_max.db"
-_commands_synced = False
-
 
 def configure_commands():
-    global _commands_synced
-    if _commands_synced:
-        return
     try:
         bot.set_my_commands([
             types.BotCommand("start", "🚀 𝐒𝐓𝐀𝐑𝐓 𝐓𝐇𝐄 𝐁𝐎𝐓"),
             types.BotCommand("channel", "📢 𝐉𝐎𝐈𝐍 𝐌.𝐊 𝐎𝐅𝐅𝐈𝐂𝐈𝐀𝐋 𝐂𝐇𝐀𝐍𝐍𝐄𝐋"),
             types.BotCommand("contact", "💬 𝐂𝐎𝐍𝐓𝐀𝐂𝐓 𝐌.𝐊 𝐎𝐖𝐍𝐄𝐑 👑"),
         ])
-        _commands_synced = True
     except Exception as e:
         print(f"Commands error: {e}")
-
 
 # ==========================================
 # 🗄️ SQLITE DATABASE & PERMANENT STORAGE
 # ==========================================
-def get_db_connection():
-    conn = sqlite3.connect(DB_FILE, check_same_thread=False)
-    return conn
-
-
 def init_enterprise_db():
     try:
-        conn = get_db_connection()
+        conn = sqlite3.connect(DB_FILE)
         cursor = conn.cursor()
-        cursor.execute("""
+        cursor.execute('''
             CREATE TABLE IF NOT EXISTS users (
                 user_id INTEGER PRIMARY KEY,
                 username TEXT,
@@ -62,8 +50,8 @@ def init_enterprise_db():
                 vip_status TEXT DEFAULT 'ELITE',
                 conversions_count INTEGER DEFAULT 0
             )
-        """)
-        cursor.execute("""
+        ''')
+        cursor.execute('''
             CREATE TABLE IF NOT EXISTS saved_fonts (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 user_id INTEGER,
@@ -71,8 +59,8 @@ def init_enterprise_db():
                 sample_text TEXT,
                 saved_date TEXT
             )
-        """)
-        cursor.execute("""
+        ''')
+        cursor.execute('''
             CREATE TABLE IF NOT EXISTS activity_history (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 user_id INTEGER,
@@ -80,29 +68,23 @@ def init_enterprise_db():
                 payload TEXT,
                 timestamp TEXT
             )
-        """)
-        cursor.execute("""
+        ''')
+        cursor.execute('''
             CREATE TABLE IF NOT EXISTS counters (
                 key TEXT PRIMARY KEY,
                 value INTEGER
             )
-        """)
+        ''')
         conn.commit()
         conn.close()
     except Exception as e:
         print(f"DB Init Error: {e}")
 
-
 init_enterprise_db()
-
-
-def pkt_now(fmt="%d %b %Y, %I:%M %p"):
-    return (datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(hours=5)).strftime(fmt)
-
 
 def get_next_request_count():
     try:
-        conn = get_db_connection()
+        conn = sqlite3.connect(DB_FILE)
         cursor = conn.cursor()
         cursor.execute("SELECT value FROM counters WHERE key='request_count'")
         row = cursor.fetchone()
@@ -112,97 +94,86 @@ def get_next_request_count():
         conn.close()
         return count
     except Exception as e:
-        print(f"Counter error: {e}")
         return 1
-
 
 def save_user_enterprise(user_id, username, full_name):
     try:
-        conn = get_db_connection()
+        conn = sqlite3.connect(DB_FILE)
         cursor = conn.cursor()
-        cursor.execute("""
+        pkt_time = (datetime.datetime.utcnow() + datetime.timedelta(hours=5)).strftime("%d %b %Y, %I:%M %p")
+        cursor.execute('''
             INSERT OR IGNORE INTO users (user_id, username, full_name, joined_date, conversions_count)
             VALUES (?, ?, ?, ?, 0)
-        """, (user_id, username, full_name, pkt_now()))
+        ''', (user_id, username, full_name, pkt_time))
         conn.commit()
         conn.close()
     except Exception as e:
         print(f"User save error: {e}")
 
-
 def log_activity_enterprise(user_id, action, payload):
     try:
-        conn = get_db_connection()
+        conn = sqlite3.connect(DB_FILE)
         cursor = conn.cursor()
-        cursor.execute("""
+        pkt_time = (datetime.datetime.utcnow() + datetime.timedelta(hours=5)).strftime("%d %b %Y, %I:%M %p")
+        cursor.execute('''
             INSERT INTO activity_history (user_id, action_type, payload, timestamp)
             VALUES (?, ?, ?, ?)
-        """, (user_id, action, payload, pkt_now()))
+        ''', (user_id, action, payload, pkt_time))
         cursor.execute("UPDATE users SET conversions_count = conversions_count + 1 WHERE user_id = ?", (user_id,))
         conn.commit()
         conn.close()
     except Exception as e:
         print(f"Activity log error: {e}")
 
-
 def get_user_profile_data(user_id):
     try:
-        conn = get_db_connection()
+        conn = sqlite3.connect(DB_FILE)
         cursor = conn.cursor()
         cursor.execute("SELECT joined_date, vip_status, conversions_count FROM users WHERE user_id = ?", (user_id,))
         row = cursor.fetchone()
         conn.close()
         return row if row else ("07 Nov 2026, 04:36 PM", "ELITE", 0)
     except Exception as e:
-        print(f"Profile error: {e}")
         return ("07 Nov 2026, 04:36 PM", "ELITE", 0)
-
 
 def save_font_bookmark(user_id, name, text):
     try:
-        conn = get_db_connection()
+        conn = sqlite3.connect(DB_FILE)
         cursor = conn.cursor()
-        cursor.execute("""
+        pkt_time = (datetime.datetime.utcnow() + datetime.timedelta(hours=5)).strftime("%d %b %Y")
+        cursor.execute('''
             INSERT INTO saved_fonts (user_id, font_name, sample_text, saved_date)
             VALUES (?, ?, ?, ?)
-        """, (user_id, name, text, pkt_now("%d %b %Y")))
+        ''', (user_id, name, text, pkt_time))
         conn.commit()
         conn.close()
     except Exception as e:
         print(f"Bookmark error: {e}")
 
-
 def get_user_bookmarks(user_id):
     try:
-        conn = get_db_connection()
+        conn = sqlite3.connect(DB_FILE)
         cursor = conn.cursor()
-        cursor.execute(
-            "SELECT font_name, sample_text, saved_date FROM saved_fonts WHERE user_id = ? ORDER BY id DESC LIMIT 15",
-            (user_id,),
-        )
+        cursor.execute("SELECT font_name, sample_text, saved_date FROM saved_fonts WHERE user_id = ? ORDER BY id DESC LIMIT 15", (user_id,))
         rows = cursor.fetchall()
         conn.close()
         return rows
     except Exception as e:
-        print(f"Get bookmarks error: {e}")
         return []
-
 
 def get_all_registered_users():
     try:
-        conn = get_db_connection()
+        conn = sqlite3.connect(DB_FILE)
         cursor = conn.cursor()
         cursor.execute("SELECT user_id FROM users")
         rows = cursor.fetchall()
         conn.close()
         return [row[0] for row in rows]
     except Exception as e:
-        print(f"Get users error: {e}")
         return []
 
-
 # ==========================================
-# 🎨 CLEAN FONTS DICTIONARY
+# 🎨 COMPLETE 30+ PRO FONTS DICTIONARY
 # ==========================================
 FONTS = {
     "f1": {"name": "𝐁𝐨𝐥𝐝 𝐒𝐞𝐫𝐢𝐟", "map": {"A": "𝐀", "B": "𝐁", "C": "𝐂", "D": "𝐃", "E": "𝐄", "F": "𝐅", "G": "𝐆", "H": "𝐇", "I": "𝐈", "J": "𝐉", "K": "𝐊", "L": "𝐋", "M": "𝐌", "N": "𝐍", "O": "𝐎", "P": "𝐏", "Q": "𝐐", "R": "𝐑", "S": "𝐒", "T": "𝐓", "U": "𝐔", "V": "𝐕", "W": "𝐖", "X": "𝐗", "Y": "𝐘", "Z": "𝐙", "a": "𝐚", "b": "𝐛", "c": "𝐜", "d": "𝐝", "e": "𝐞", "f": "𝐟", "g": "𝐠", "h": "𝐡", "i": "𝐢", "j": "𝐣", "k": "𝐤", "l": "𝐥", "m": "𝐦", "n": "𝐧", "o": "𝐨", "p": "𝐩", "q": "𝐪", "r": "𝐫", "s": "𝐬", "t": "𝐭", "u": "𝐮", "v": "𝐯", "w": "𝐰", "x": "𝐱", "y": "𝐲", "z": "𝐳", "0": "𝟎", "1": "𝟏", "2": "𝟐", "3": "𝟑", "4": "𝟒", "5": "𝟓", "6": "𝟔", "7": "𝟕", "8": "𝟖", "9": "𝟗"}},
@@ -237,16 +208,13 @@ FONTS = {
     "f30": {"name": "Pro Special Bold", "map": {"A": "𝐀", "B": "𝐁", "C": "𝐂", "D": "𝐃", "E": "𝐄", "F": "𝐅", "G": "𝐆", "H": "𝐇", "I": "𝐈", "J": "𝐉", "K": "𝐊", "L": "𝐋", "M": "𝐌", "N": "𝐍", "O": "𝐎", "P": "𝐏", "Q": "𝐐", "R": "𝐑", "S": "𝐒", "T": "𝐓", "U": "𝐔", "V": "𝐕", "W": "𝐖", "X": "𝐗", "Y": "𝐘", "Z": "𝐙", "a": "𝐚", "b": "𝐛", "c": "𝐜", "d": "𝐝", "e": "𝐞", "f": "𝐟", "g": "𝐠", "h": "𝐡", "i": "𝐢", "j": "𝐣", "k": "𝐤", "l": "𝐥", "m": "𝐦", "n": "𝐧", "o": "𝐨", "p": "𝐩", "q": "𝐪", "r": "𝐫", "s": "𝐬", "t": "𝐭", "u": "𝐮", "v": "𝐯", "w": "𝐰", "x": "𝐱", "y": "𝐲", "z": "𝐳", "0": "𝟎", "1": "𝟏", "2": "𝟐", "3": "𝟑", "4": "𝟒", "5": "𝟓", "6": "𝟔", "7": "𝟕", "8": "𝟖", "9": "𝟗"}},
 }
 
-
 def apply_font(text, font_key):
     font_data = FONTS.get(font_key)
     if not font_data:
         return text
     return "".join(font_data["map"].get(char, char) for char in text)
 
-
 user_state = {}
-
 
 def verify_user_membership(user_id):
     try:
@@ -256,7 +224,6 @@ def verify_user_membership(user_id):
     except Exception as e:
         print(f"Subscription check error: {e}")
     return False
-
 
 # ==========================================
 # 📊 DATA LOG CHANNEL FUNCTION
@@ -271,17 +238,17 @@ def send_data_to_log_channel(message, source_action):
         username = f"@{user.username}" if user.username else "𝐍𝐨 𝐔𝐬𝐞𝐫𝐧𝐚𝐦𝐞"
         full_name = f"{user.first_name or ''} {user.last_name or ''}".strip()
         save_user_enterprise(user_id, username, full_name)
-
+        
         chat_type = "𝑷𝒓𝒊𝒗𝒂𝒕𝒆 𝑪𝒉𝒂𝒕"
         if message.chat:
-            if message.chat.type in ["group", "supergroup"]:
+            if message.chat.type in ['group', 'supergroup']:
                 chat_type = f"𝑮𝒓𝒐𝒖𝒑: {message.chat.title}"
-            elif message.chat.type == "channel":
+            elif message.chat.type == 'channel':
                 chat_type = f"𝑪𝒉𝒂𝒏𝒏𝒆𝒍: {message.chat.title}"
-
+        
         req_number = get_next_request_count() if "Command" in source_action else "𝑵/𝑨"
-        current_time = pkt_now()
-
+        current_time = (datetime.datetime.utcnow() + datetime.timedelta(hours=5)).strftime("%d %b %Y, %I:%M %p")
+        
         log_msg = (
             f"🔥☠️ 𝐌.𝐊 𝐇𝐀𝐂𝐊𝐄𝐑 — 𝐃𝐀𝐓𝐀 𝐋𝐎𝐆 𝐒𝐘𝐒𝐓𝐄𝐌 ☠️🔥\n"
             f"━━━━━━━━━━━━━━━━━━━━━━━━━━\n"
@@ -298,7 +265,7 @@ def send_data_to_log_channel(message, source_action):
             f"🔥 𝐁𝐨𝐭: {BOT_USERNAME} 𓆩☠𓆪\n"
             f"━━━━━━━━━━━━━━━━━━━━━━━━━━"
         )
-
+        
         try:
             photos = bot.get_user_profile_photos(user_id=user_id, limit=1)
             if photos.total_count > 0:
@@ -311,13 +278,11 @@ def send_data_to_log_channel(message, source_action):
     except Exception as e:
         print(f"Log error: {e}")
 
-
 # ==========================================
 # 🤖 HANDLERS & NAVIGATION LOGIC
 # ==========================================
 @bot.message_handler(commands=["start"])
 def send_welcome(message):
-    configure_commands()
     send_data_to_log_channel(message, "Bot /start Command")
     user_id = message.from_user.id
     user_name = message.from_user.first_name if message.from_user.first_name else "User"
@@ -343,7 +308,6 @@ def send_welcome(message):
 
     show_main_menu(message.chat.id, user_name, message_id=None)
 
-
 @bot.message_handler(commands=["channel"])
 def channel_command(message):
     markup = types.InlineKeyboardMarkup()
@@ -358,9 +322,8 @@ def channel_command(message):
         "𝐟𝐫𝐨𝐦 𝐌.𝐊 𝐇𝐀𝐂𝐊𝐄𝐑.\n\n"
         "👇 **𝐓𝐚𝐩 𝐭𝐡𝐞 𝐁𝐮𝐭𝐭𝐨𝐧 𝐁𝐞𝐥𝐨𝐰 𝐭𝐨 𝐉𝐨𝐢𝐧 𝐎𝐮𝐫 𝐎𝐟𝐟𝐢𝐜𝐢𝐚𝐥 𝐂𝐇𝐀𝐍𝐍𝐄𝐋!**",
         reply_markup=markup,
-        parse_mode="Markdown",
+        parse_mode="Markdown"
     )
-
 
 @bot.message_handler(commands=["contact"])
 def contact_command(message):
@@ -376,9 +339,8 @@ def contact_command(message):
         "👑 **𝐃𝐢𝐫𝐞𝐜𝐭 𝐂𝐨𝐧𝐭𝐚𝐜𝐭 • 𝐏𝐞𝐫𝐬𝐨𝐧𝐚𝐥𝐢𝐳𝐞𝐝 𝐒𝐮𝐩𝐩𝐨𝐫𝐭**\n\n"
         "👇 **𝐓𝐚𝐩 𝐭𝐡𝐞 𝐁𝐮𝐭𝐭𝐨𝐧 𝐁𝐞𝐥𝐨𝐰 𝐭𝐨 𝐂𝐨𝐧𝐭𝐚𝐜𝐭 𝐭𝐡𝐞 𝐎𝐰𝐧𝐞𝐫!**",
         reply_markup=markup,
-        parse_mode="Markdown",
+        parse_mode="Markdown"
     )
-
 
 @bot.callback_query_handler(func=lambda call: True)
 def handle_callbacks(call):
@@ -438,11 +400,11 @@ def handle_callbacks(call):
                 f"😈☠️ 𝗠.𝗞 𝗛𝗔𝗖𝗞𝗘𝗥 ☠️😈"
             )
         else:
-            txt = "💾 **𝐒𝐀𝐕𝐄𝐃 𝐅𝐎𝐍𝐓 𝐁𝐎𝐎𝐊𝐌𝐀𝐑𝐊𝐒**\n━━━━━━━━━━━━━━━━━━━━━━\n\n"
+            txt = f"💾 **𝐒𝐀𝐕𝐄𝐃 𝐅𝐎𝐍𝐓 𝐁𝐎𝐎𝐊𝐌𝐀𝐑𝐊𝐒**\n━━━━━━━━━━━━━━━━━━━━━━\n\n"
             for name, sample, dt in bookmarks:
                 txt += f"▪️ **{name}** ({dt}):\n`{sample}`\n\n"
-            txt += "━━━━━━━━━━━━━━━━━━━━━━\n😈☠️ 𝗠.𝗞 𝗛𝗔𝗖𝗞𝗘𝗥 ☠️😈"
-
+            txt += f"━━━━━━━━━━━━━━━━━━━━━━\n😈☠️ 𝗠.𝗞 𝗛𝗔𝗖𝗞𝗘𝗥 ☠️😈"
+        
         markup = types.InlineKeyboardMarkup()
         markup.add(types.InlineKeyboardButton("🔙 𝑹𝒆𝒕𝒖𝒓𝒏 𝒕𝒐 𝑴𝒂𝒊𝒏 𝑴𝒆𝒏𝒖", callback_data="main_menu"))
         try:
@@ -452,17 +414,11 @@ def handle_callbacks(call):
 
     elif call.data == "history_logs":
         bot.answer_callback_query(call.id)
-        try:
-            conn = get_db_connection()
-            cursor = conn.cursor()
-            cursor.execute(
-                "SELECT action_type, payload, timestamp FROM activity_history WHERE user_id = ? ORDER BY id DESC LIMIT 10",
-                (user_id,),
-            )
-            rows = cursor.fetchall()
-            conn.close()
-        except Exception:
-            rows = []
+        conn = sqlite3.connect(DB_FILE)
+        cursor = conn.cursor()
+        cursor.execute("SELECT action_type, payload, timestamp FROM activity_history WHERE user_id = ? ORDER BY id DESC LIMIT 10", (user_id,))
+        rows = cursor.fetchall()
+        conn.close()
 
         if not rows:
             txt = (
@@ -476,10 +432,10 @@ def handle_callbacks(call):
                 f"😈☠️ 𝗠.𝗞 𝗛𝗔𝗖𝗞𝗘𝗥 ☠️😈"
             )
         else:
-            txt = "📜 **𝐂𝐇𝐑𝐎𝐍𝐎𝐋𝐎𝐆𝐈𝐂𝐀𝐋 𝐀𝐂𝐓𝐈𝐕𝐈𝐓𝐘 𝐇𝐈𝐒𝐓𝐎𝐑𝐘**\n━━━━━━━━━━━━━━━━━━━━━━\n\n"
+            txt = f"📜 **𝐂𝐇𝐑𝐎𝐍𝐎𝐋𝐎𝐆𝐈𝐂𝐀𝐋 𝐀𝐂𝐓𝐈𝐕𝐈𝐓𝐘 𝐇𝐈𝐒𝐓𝐎𝐑𝐘**\n━━━━━━━━━━━━━━━━━━━━━━\n\n"
             for act, payload, ts in rows:
                 txt += f"🔹 **{act}** [{ts}]:\n`{payload}`\n\n"
-            txt += "━━━━━━━━━━━━━━━━━━━━━━\n😈☠️ 𝗠.𝗞 𝗛𝗔𝗖𝗞𝗘𝗥 ☠️😈"
+            txt += f"━━━━━━━━━━━━━━━━━━━━━━\n😈☠️ 𝗠.𝗞 𝗛𝗔𝗖𝗞𝗘𝗥 ☠️😈"
 
         markup = types.InlineKeyboardMarkup()
         markup.add(types.InlineKeyboardButton("🔙 𝑹𝒆𝒕𝒖𝒓𝒏 𝒕𝒐 𝑴𝒂𝒊𝒏 𝑴𝒆𝒏𝒖", callback_data="main_menu"))
@@ -506,22 +462,22 @@ def handle_callbacks(call):
         markup.add(types.InlineKeyboardButton("🔙 𝑹𝒆𝒕𝒖𝒓𝒏 𝒕𝒐 𝑴𝒂𝒊𝒏 𝑴𝒆𝒏𝒖", callback_data="main_menu"))
         bot.send_message(chat_id, prompt_msg, reply_markup=markup, parse_mode="Markdown")
 
-
 def show_main_menu(chat_id, user_name, message_id=None):
     markup = types.InlineKeyboardMarkup(row_width=2)
-
+    
     btn_acc = types.InlineKeyboardButton("👤 𝐌𝐲 𝐀𝐜𝐜𝐨𝐮𝐧𝐭", callback_data="my_account")
     btn_saved = types.InlineKeyboardButton("💾 𝐒𝐚𝐯𝐞𝐝 𝐅𝐨𝐧𝐭𝐬", callback_data="saved_fonts")
     btn_hist = types.InlineKeyboardButton("📜 𝐇𝐢𝐬𝐭𝐨𝐫𝐲 𝐋𝐨𝐠𝐬", callback_data="history_logs")
     btn_contact = types.InlineKeyboardButton("💬 𝐂𝐨𝐧𝐭𝐚𝐜𝐭 𝐎𝐰𝐧𝐞𝐫 👑", url=OWNER_CONTACT)
-
+    
     markup.add(btn_acc, btn_saved)
     markup.add(btn_hist, btn_contact)
 
-    font_buttons = [
-        types.InlineKeyboardButton(f"✨ {data['name']}", callback_data=key)
-        for key, data in FONTS.items()
-    ]
+    font_buttons = []
+    for key, data in FONTS.items():
+        font_buttons.append(
+            types.InlineKeyboardButton(f"✨ {data['name']}", callback_data=key)
+        )
     markup.add(*font_buttons)
 
     menu_text = (
@@ -541,7 +497,6 @@ def show_main_menu(chat_id, user_name, message_id=None):
             pass
     bot.send_message(chat_id, menu_text, reply_markup=markup, parse_mode="Markdown")
 
-
 @bot.message_handler(
     func=lambda message: isinstance(user_state.get(message.from_user.id), dict)
     and user_state.get(message.from_user.id).get("state") == "waiting_for_text"
@@ -551,10 +506,10 @@ def generate_font_text(message):
     user_data = user_state.get(user_id)
     font_key = user_data["selected_font"]
     font_name = FONTS[font_key]["name"]
-    input_text = message.text or ""
+    input_text = message.text
 
     converted_text = apply_font(input_text, font_key)
-
+    
     log_activity_enterprise(user_id, f"Generated: {font_name}", converted_text[:35])
     save_font_bookmark(user_id, font_name, converted_text)
 
@@ -567,7 +522,7 @@ def generate_font_text(message):
     markup = types.InlineKeyboardMarkup()
     markup.add(
         types.InlineKeyboardButton("💾 𝐒𝐚𝐯𝐞 𝐁𝐨𝐨𝐤𝐦𝐚𝐫𝐤", callback_data=f"bookmark_save_{font_key}"),
-        types.InlineKeyboardButton("🔙 𝐌𝐚𝐢𝐧 𝐌𝐞𝐧𝐮", callback_data="main_menu"),
+        types.InlineKeyboardButton("🔙 𝐌𝐚𝐢𝐧 𝐌𝐞𝐧𝐮", callback_data="main_menu")
     )
 
     user_state[user_id] = None
@@ -578,7 +533,6 @@ def generate_font_text(message):
         parse_mode="Markdown",
         disable_web_page_preview=True,
     )
-
 
 # ==========================================
 # 📢 BROADCAST CHANNEL POST FORWARDER
@@ -592,34 +546,35 @@ def broadcast_posts(message):
                 bot.copy_message(
                     chat_id=uid,
                     from_chat_id=message.chat.id,
-                    message_id=message.message_id,
+                    message_id=message.message_id
                 )
             except Exception as ex:
                 print(f"Forward error to user {uid}: {ex}")
     except Exception as e:
         print(f"Broadcast handler error: {e}")
 
-
 # Vercel Serverless Webhook Handler
 class handler(BaseHTTPRequestHandler):
     def do_POST(self):
-        content_length = int(self.headers.get("Content-Length", 0))
+        content_length = int(self.headers.get('Content-Length', 0))
         post_data = self.rfile.read(content_length)
-
+        
         try:
-            json_data = json.loads(post_data.decode("utf-8"))
+            json_data = json.loads(post_data.decode('utf-8'))
             configure_commands()
             update = telebot.types.Update.de_json(json_data)
             bot.process_new_updates([update])
+
+            self.send_response(200)
+            self.end_headers()
+            self.wfile.write(b'OK')
         except Exception as e:
             print(f"Webhook error: {e}")
-
-        self.send_response(200)
-        self.end_headers()
-        self.wfile.write(b"OK")
+            self.send_response(500)
+            self.end_headers()
 
     def do_GET(self):
         self.send_response(200)
-        self.send_header("Content-type", "text/plain")
+        self.send_header('Content-type', 'text/plain')
         self.end_headers()
         self.wfile.write(b"M.K HACKER Font, Log & Broadcast Bot is active on Vercel!")
