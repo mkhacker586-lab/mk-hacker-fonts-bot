@@ -2,7 +2,6 @@ import os
 import json
 import datetime
 import urllib.request
-import urllib.error
 from http.server import BaseHTTPRequestHandler
 import telebot
 from telebot import types
@@ -10,7 +9,7 @@ from telebot import types
 # ==========================================
 # 🚀 M.K HACKER OFFICIAL CONFIG & SYSTEM CORE
 # ==========================================
-TOKEN = os.environ.get("BOT_TOKEN", "8891413386:AAEmVXJ2CIHZUJtmL-jEWR5VDa8VgIho_CQ")
+TOKEN = os.environ.get("BOT_TOKEN", "8891413386:AAEDJkXrzf7_BA_urUlNtvyhHAIJRU6TZnU")
 bot = telebot.TeleBot(TOKEN, threaded=False)
 
 UPSTASH_REDIS_REST_URL = os.environ.get("UPSTASH_REDIS_REST_URL", "").rstrip("/")
@@ -27,14 +26,12 @@ BOT_NAME = "😈😘么𝐌.𝐊 𝐇𝐀𝐂𝐊𝐄𝐑 𝐅𝐎𝐍𝐓'𝐒 
 BOT_USERNAME = "@MK_HACKER_FONTS_BOT"
 
 # ==========================================
-# 🪄 CODEX PREMIUM EMOJI IDs
+# 🪄 CODEX PREMIUM EMOJI IDs (FOR BUTTONS)
 # ==========================================
 E_ROCKET = "5188481279963715781"       # [122] Rocket with Blue Window
 E_CROWN_VIP = "6217457162348663884"    # [064] VIP Crown (Red Outline)
 E_CROWN_TOP = "5217822164362739968"    # [070] TOP Crown
 E_FIRE = "5424972470023104089"         # [234] Fire (Style 1)
-E_SKULL = "5370842086658546991"        # [110] Skull and Crossbones
-E_DEVIL = "5370856741086960948"        # [111] Purple Devil (Smiling)
 E_SPARKLES = "5325547803936572038"     # [055] Gold Sparkles
 E_STAR_PURP = "5936034468274901264"    # [050] Purple Sparkle Star
 E_DIAMOND = "5112075843287385469"      # [001] Blue and White Crystals
@@ -42,7 +39,6 @@ E_CHECK_OK = "5206607081334906820"     # [092] Green Tick with Rays
 E_CROSS_RED = "5210952531676504517"    # [093] Red Cross (Style 1)
 E_SIREN = "5395695537687123235"        # [151] Red Siren
 E_LOCK = "5296369303661067030"         # [155] Blue Lock
-E_SHIELD = "5251203410396458957"       # [145] Purple Blue Shield
 E_MEGAPHONE = "5424818078833715060"    # [146] Orange Megaphone
 E_CHAT = "5443038326535759644"         # [169] Chat Bubbles
 E_LIGHTNING = "5224607267797606837"    # [162] Red Lightning
@@ -51,12 +47,9 @@ E_CLIPBOARD = "5197269100878907942"    # [183] Clipboard with Signature
 E_GLOBE = "5447410659077661506"        # [161] Blue Globe
 E_BOT = "5983534401386976295"          # [182] Purple Bot Icon
 E_ARROW_DOWN = "5470177992950946662"   # [178] Pointing Hand Down
-E_TROPHY = "5188344996356448758"       # [217] Gold Trophy with Burst
 E_WARN_RED = "5420323339723881652"     # [167] Red Warning Triangle
-E_MONEY = "5417924076503062111"        # [123] Green Money Bag
 E_CALENDAR = "5413879192267805083"     # [190] Calendar
-E_BELL = "6264510702329797113"         # [160] Gold Bell (Style 1)
-E_PIN = "5397782960512444700"          # [170] Orange Push Pipe / Pin
+E_PIN = "5397782960512444700"          # [170] Orange Push Pin
 
 def ce(emoji_id: str, fallback: str) -> str:
     """Render live Telegram custom emoji with fallback."""
@@ -118,10 +111,9 @@ def redis_cmd(*args):
     if not UPSTASH_REDIS_REST_URL or not UPSTASH_REDIS_REST_TOKEN:
         return None
     try:
-        url = UPSTASH_REDIS_REST_URL
         payload = json.dumps(list(args)).encode("utf-8")
         req = urllib.request.Request(
-            url,
+            UPSTASH_REDIS_REST_URL,
             data=payload,
             headers={
                 "Authorization": f"Bearer {UPSTASH_REDIS_REST_TOKEN}",
@@ -321,7 +313,7 @@ FONTS = {
     "f24": {"name": "Greektastic", "map": {"A": "Α", "B": "Β", "C": "Ϲ", "D": "Δ", "E": "Ε", "F": "Ϝ", "G": "𝚪", "H": "Η", "I": "Ι", "J": "Ϳ", "K": "Κ", "L": "Λ", "M": "Μ", "N": "Ν", "O": "Ο", "P": "Π", "Q": "Ϙ", "R": "Ρ", "S": "Σ", "T": "Τ", "U": "Υ", "V": "Ϝ", "W": "Ω", "X": "Χ", "Y": "Υ", "Z": "Ζ", "a": "α", "b": "β", "c": "ϲ", "d": "δ", "e": "ε", "f": "ϝ", "g": "ɣ", "h": "η", "i": "ι", "j": "ϳ", "k": "κ", "l": "λ", "m": "μ", "n": "ν", "o": "ο", "p": "π", "q": "ϙ", "r": "ρ", "s": "σ", "t": "τ", "u": "υ", "v": "ν", "w": "ω", "x": "χ", "y": "ψ", "z": "ζ", "0": "0", "1": "1", "2": "2", "3": "3", "4": "4", "5": "5", "6": "6", "7": "7", "8": "8", "9": "9"}},
     "f25": {"name": "Glitch Text", "map": {"A": "A̸", "B": "B̸", "C": "C̸", "D": "D̸", "E": "E̸", "F": "F̸", "G": "G̸", "H": "H̸", "I": "I̸", "J": "J̸", "K": "K̸", "L": "L̸", "M": "M̸", "N": "N̸", "O": "O̸", "P": "P̸", "Q": "Q̸", "R": "R̸", "S": "S̸", "T": "T̸", "U": "U̸", "V": "V̸", "W": "W̸", "X": "X̸", "Y": "Y̸", "Z": "Z̸", "a": "a̸", "b": "b̸", "c": "c̸", "d": "d̸", "e": "e̸", "f": "f̸", "g": "g̸", "h": "h̸", "i": "i̸", "j": "j̸", "k": "k̸", "l": "l̸", "m": "m̸", "n": "n̸", "o": "o̸", "p": "p̸", "q": "q̸", "r": "r̸", "s": "s̸", "t": "t̸", "u": "u̸", "v": "v̸", "w": "w̸", "x": "x̸", "y": "y̸", "z": "z̸", "0": "0̸", "1": "1̸", "2": "2̸", "3": "3̸", "4": "4̸", "5": "5̸", "6": "6̸", "7": "7̸", "8": "8̸", "9": "9̸"}},
     "f26": {"name": "𝕯𝖆𝖗𝖐 𝕬𝖓𝙌𝖊𝖑", "map": {"A": "𝕬", "B": "𝕭", "C": "𝕮", "D": "𝕯", "E": "𝕰", "F": "𝕱", "G": "𝕲", "H": "𝕳", "I": "𝕴", "J": "𝕵", "K": "𝕶", "L": "𝕷", "M": "𝕸", "N": "𝕹", "O": "𝕺", "P": "𝕻", "Q": "𝕼", "R": "𝕽", "S": "𝕾", "T": "𝕿", "U": "𝖀", "V": "𝖁", "W": "𝖂", "X": "𝖃", "Y": "𝕄", "Z": "𝖅", "a": "𝖆", "b": "𝖇", "c": "𝖈", "d": "𝖉", "e": "𝖊", "f": "𝖋", "g": "𝖌", "h": "𝖍", "i": "𝖎", "j": "𝖏", "k": "𝖐", "l": "𝖑", "m": "𝖒", "n": "𝖓", "o": "𝖔", "p": "𝕻", "q": "𝖖", "r": "𝖗", "s": "𝖘", "t": "𝖙", "u": "𝖚", "v": "𝖛", "w": "𝜘", "x": "𝝝", "y": "𝖞", "z": "𝖟", "0": "𝟎", "1": "𝟏", "2": "𝟐", "3": "𝟑", "4": "𝟒", "5": "𝟓", "6": "𝟔", "7": "𝟕", "8": "𝟖", "9": "𝟗"}},
-    "f27": {"name": "Old English", "map": {"A": "𝔄", "B": "𝔅", "C": "ℭ", "D": "𝔇", "E": "𝔈", "F": "𝔉", "G": "𝔊", "H": "ℌ", "I": "ℑ", "J": "𝔍", "K": "𝔎", "L": "𝔏", "M": "𝔐", "N": "𝔑", "O": "𝔒", "P": "𝔓", "Q": "𝔔", "R": "ℜ", "S": "𝔖", "T": "𝔗", "U": "𝔘", "V": "𝔙", "W": "𝔚", "X": "𝔛", "Y": "𝔜", "Z": "ℨ", "a": "𝔞", "b": "𝔟", "c": "𝔠", "d": "𝔡", "e": "𝔢", "f": "𝔣", "g": "𝔤", "h": "𝔥", "i": "𝔦", "j": "𝔧", "k": "𝔨", "l": "𝔩", "m": "𝔪", "n": "𝔫", "o": "𝔬", "p": "𝔭", "q": "𝔮", "r": "𝔯", "s": "𝔰", "t": "𝔱", "u": "𝔲", "v": "𝔳", "w": "𝔴", "x": "𝔵", "y": "𝔶", "z": "𝔷", "0": "0", "1": "1", "2": "2", "3": "3", "4": "4", "5": "5", "6": "6", "7": "7", "8": "8", "9": "9"}},
+    "f27": {"name": "Old English", "map": {"A": "𝔄", "B": "𝔅", "C": "ℭ", "D": "𝔇", "E": "𝔈", "F": "𝔉", "G": "𝔊", "H": "ℌ", "I": "ℑ", "J": "𝔍", "K": "𝔎", "L": "𝔏", "M": "𝔐", "N": "𝔑", "O": "𝔒", "P": "𝔓", "Q": "𝔔", "R": "ℜ", "S": "𝔖", "T": "𝔗", "U": "𝔘", "V": "𝔙", "W": "𝔚", "X": "𝔛", "Y": "𝔜", "Z": "ℨ", "a": "𝔞", "b": "𝔟", "c": "𝔠", "d": "𝔡", "e": "𝔢", "f": "𝔣", "g": "𝔤", "h": "𝔥", "i": "𝔦", "j": "𝔧", "k": "𝖐", "l": "𝔩", "m": "𝔪", "n": "𝔫", "o": "𝔬", "p": "𝔭", "q": "𝔮", "r": "𝔯", "s": "𝔰", "t": "𝔱", "u": "𝔲", "v": "𝔳", "w": "𝔴", "x": "𝔵", "y": "𝔶", "z": "𝔷", "0": "0", "1": "1", "2": "2", "3": "3", "4": "4", "5": "5", "6": "6", "7": "7", "8": "8", "9": "9"}},
     "f28": {"name": "Cyber Square", "map": {"A": "🄰", "B": "🄱", "C": "🄲", "D": "🄳", "E": "🄴", "F": "🄵", "G": "🄶", "H": "🄷", "I": "🄸", "J": "🄹", "K": "🄺", "L": "🄻", "M": "🄼", "N": "🄽", "O": "🄾", "P": "🄿", "Q": "🅀", "R": "🅁", "S": "🅂", "T": "🅃", "U": "🅄", "V": "🅅", "W": "🅆", "X": "🅇", "Y": "🅈", "Z": "🅉", "a": "🄰", "b": "🄱", "c": "🄲", "d": "🄳", "e": "🄴", "f": "🄵", "g": "🄶", "h": "🄷", "i": "🄸", "j": "🄹", "k": "🄺", "l": "🄻", "m": "🄼", "n": "🄽", "o": "🄾", "p": "🄿", "q": "🅀", "r": "🅁", "s": "🅂", "t": "🅃", "u": "🅄", "v": "🅅", "w": "🅆", "x": "🅇", "y": "🅈", "z": "🅉", "0": "0", "1": "1", "2": "2", "3": "3", "4": "4", "5": "5", "6": "6", "7": "7", "8": "8", "9": "9"}},
     "f29": {"name": "Royal Script", "map": {"A": "ℬ", "B": "ℬ", "C": "𝒞", "D": "𝒟", "E": "ℰ", "F": "ℱ", "G": "𝒢", "H": "ℋ", "I": "ℐ", "J": "𝒥", "K": "𝒦", "L": "ℒ", "M": "ℳ", "N": "𝒩", "O": "𝒪", "P": "𝒫", "Q": "𝒬", "R": "ℛ", "S": "𝒮", "T": "𝒯", "U": "𝒰", "V": "𝒱", "W": "𝒲", "X": "𝒳", "Y": "𝒴", "Z": "𝒵", "a": "𝒶", "b": "𝒷", "c": "𝒸", "d": "𝒹", "e": "ℯ", "f": "𝒻", "g": "𝒊", "h": "𝒽", "i": "𝒾", "j": "𝒿", "k": "𝓀", "l": "𝓁", "m": "𝓂", "n": "𝓃", "o": "ℴ", "p": "𝓅", "q": "𝓆", "r": "𝓇", "s": "𝓈", "t": "𝓉", "u": "𝓊", "v": "𝓋", "w": "𝓌", "x": "𝓍", "y": "𝓎", "z": "𝓏", "0": "0", "1": "1", "2": "2", "3": "3", "4": "4", "5": "5", "6": "6", "7": "7", "8": "8", "9": "9"}},
     "f30": {"name": "Pro Special Bold", "map": {"A": "𝚷", "B": "𝐁", "C": "𝐂", "D": "𝐃", "E": "𝐄", "F": "𝐅", "G": "𝐆", "H": "𝐇", "I": "𝚰", "J": "𝐉", "K": "𝐊", "L": "𝐋", "M": "𝐌", "N": "𝐍", "O": "𝐎", "P": "𝐏", "Q": "𝐐", "R": "𝐑", "S": "𝕾", "T": "𝐓", "U": "𝐔", "V": "𝐕", "W": "𝐖", "X": "𝐗", "Y": "𝐘", "Z": "𝐙", "a": "𝐚", "b": "𝐛", "c": "𝐜", "d": "𝐝", "e": "𝐞", "f": "𝐟", "g": "𝐠", "h": "𝐡", "i": "𝐢", "j": "𝐣", "k": "𝐤", "l": "𝐥", "m": "𝐦", "n": "𝐧", "o": "𝐨", "p": "𝐩", "q": "𝕢", "r": "𝐫", "s": "𝐬", "t": "𝐭", "u": "𝐮", "v": "𝐯", "w": "𝐰", "x": "𝐱", "y": "𝐲", "z": "𝐳", "0": "𝟎", "1": "𝟏", "2": "𝟐", "3": "𝟑", "4": "𝟒", "5": "𝟓", "6": "𝟔", "7": "𝟕", "8": "𝟖", "9": "𝟗"}}
@@ -339,9 +331,9 @@ last_generated_font = {}
 def setup_bot_commands():
     try:
         commands = [
-            types.BotCommand("start", f"{ce(E_ROCKET, '🚀')} 𝐒𝐭𝐚𝐫𝐭 𝐕𝐈𝐏 𝐅𝐨𝐧𝐭 𝐁𝐨𝐭"),
-            types.BotCommand("channel", f"{ce(E_MEGAPHONE, '📣')} 𝐎𝐟𝐟𝐢𝐜𝐢𝐚𝐥 𝐂𝐡𝐚𝐧𝐧𝐞𝐥"),
-            types.BotCommand("contact", f"{ce(E_CHAT, '💬')} 𝐂𝐨𝐧𝐭𝐚𝐜𝐭 𝐎𝐰𝐧𝐞𝐫"),
+            types.BotCommand("start", "🚀 𝐒𝐭𝐚𝐫𝐭 𝐕𝐈𝐏 𝐅𝐨𝐧𝐭 𝐁𝐨𝐭"),
+            types.BotCommand("channel", "📣 𝐎𝐟𝐟𝐢𝐜𝐢𝐚𝐥 𝐂𝐡𝐚𝐧𝐧𝐞𝐥"),
+            types.BotCommand("contact", "💬 𝐂𝐨𝐧𝐭𝐚𝐜𝐭 𝐎𝐰𝐧𝐞𝐫"),
         ]
         bot.set_my_commands(commands)
     except Exception as e:
@@ -359,7 +351,7 @@ def verify_user_membership(user_id: int) -> bool:
     return False
 
 # ==========================================
-# 📊 DATA LOG CHANNEL FUNCTION
+# 📊 DATA LOG CHANNEL FUNCTION (ORIGINAL FORMAT)
 # ==========================================
 def send_data_to_log_channel(message, source_action: str):
     try:
@@ -383,40 +375,31 @@ def send_data_to_log_channel(message, source_action: str):
         current_time = get_pkt_now()
 
         log_msg = (
-            f"{ce(E_FIRE, '🔥')}{ce(E_SKULL, '☠️')} 𝐌.𝐊 𝐇𝐀𝐂𝐊𝐄𝐑 — 𝐃𝐀𝐓𝐀 𝐋𝐎𝐆 𝐒𝐘𝐒𝐓𝐄𝐌 {ce(E_SKULL, '☠️')}{ce(E_FIRE, '🔥')}\n"
+            f"🔥☠️ 𝐌.𝐊 𝐇𝐀𝐂𝐊𝐄𝐑 — 𝐃𝐀𝐓𝐀 𝐋𝐎𝐆 𝐒𝐘𝐒𝐓𝐄𝐌 ☠️🔥\n"
             f"━━━━━━━━━━━━━━━━━━━━━━━━━━\n"
-            f"{ce(E_BOT, '🤖')} 𝐁𝐨𝐭 𝐍𝐚𝐦𝐞: {h(BOT_NAME)}\n"
-            f"{ce(E_CROWN_TOP, '👑')} 𝐁𝐫𝐚𝐧𝐝: {h(BRAND_NAME)}\n"
-            f"{ce(E_CLIPBOARD, '📋')} 𝐔𝐬𝐞𝐫 𝐈𝐃: <code>{user_id}</code>\n"
-            f"{ce(E_STAR_PURP, '🌟')} 𝐔𝐬𝐞𝐫𝐧𝐚𝐦𝐞: {h(username)}\n"
-            f"{ce(E_SPARKLES, '✨')} 𝐍𝐚𝐦𝐞: {h(full_name)}\n"
-            f"{ce(E_CHAT, '💬')} 𝐈𝐧𝐭𝐞𝐫𝐚𝐜𝐭𝐢𝐨𝐧: {h(chat_type)}\n"
-            f"{ce(E_TROPHY, '🏆')} 𝐀𝐜𝐭𝐢𝐯𝐢𝐭𝐲 𝐂𝐨𝐮𝐧𝐭: <b>#{h(req_number)}</b>\n"
-            f"{ce(E_SHIELD, '🛡️')} 𝐒𝐞𝐬𝐬𝐢𝐨𝐧 𝐒𝐭𝐚𝐭𝐮𝐬: <b>Secured &amp; Verified</b> {ce(E_CHECK_OK, '✅')}\n"
-            f"{ce(E_CALENDAR, '🗓️')} 𝐓𝐢𝐦𝐞: <b>{h(current_time)}</b>\n"
-            f"{ce(E_LIGHTNING, '⚡')} 𝐀𝐜𝐭𝐢𝐨𝐧 𝐒𝐨𝐮𝐫𝐜𝐞: <b>{h(source_action)}</b>\n"
-            f"{ce(E_FIRE, '🔥')} 𝐁𝐨𝐭: {h(BOT_USERNAME)} 𓆩☠𓆪\n"
+            f"🤖 𝐁𝐨𝐭 𝐍𝐚𝐦𝐞: {BOT_NAME}\n"
+            f"👑 𝐁𝐫𝐚𝐧𝐝: {BRAND_NAME}\n"
+            f"🆔 𝐔𝐬𝐞𝐫 𝐈𝐃: {user_id}\n"
+            f"👤 𝐔𝐬𝐞𝐫𝐧𝐚𝐦𝐞: {username}\n"
+            f"📛 𝐍𝐚𝐦𝐞: {full_name}\n"
+            f"💬 𝐈𝐧𝐭𝐞𝐫𝐚𝐜𝐭𝐢𝐨𝐧: {chat_type}\n"
+            f"📊 𝐀𝐜𝐭𝐢𝐯𝐢𝐭𝐲 𝐂𝐨𝐮𝐧𝐭: #{req_number}\n"
+            f"🛡️ 𝐒𝐞𝐬𝐬𝐢𝐨𝐧 𝐒𝐭𝐚𝐭𝐮𝐬: Secured & Verified ✅\n"
+            f"🕐 𝐓𝐢𝐦𝐞: {current_time}\n"
+            f"📱 𝐀𝐜𝐭𝐢𝐨𝐧 𝐒𝐨𝐮𝐫𝐜𝐞: {source_action}\n"
+            f"🔥 𝐁𝐨𝐭: {BOT_USERNAME} 𓆩☠𓆪\n"
             f"━━━━━━━━━━━━━━━━━━━━━━━━━━"
         )
 
         try:
             photos = bot.get_user_profile_photos(user_id=user_id, limit=1)
             if photos.total_count > 0:
-                bot.send_photo(
-                    chat_id=LOG_CHANNEL_ID,
-                    photo=photos.photos[0][-1].file_id,
-                    caption=log_msg,
-                    parse_mode="HTML",
-                )
+                bot.send_photo(chat_id=LOG_CHANNEL_ID, photo=photos.photos[0][-1].file_id, caption=log_msg)
                 return
         except Exception:
             pass
 
-        bot.send_message(
-            chat_id=LOG_CHANNEL_ID,
-            text=log_msg + f"\n\n{ce(E_WARN_RED, '⚠️')} <b>USER HAS NO PROFILE PHOTO</b> {ce(E_SKULL, '☠️')}",
-            parse_mode="HTML",
-        )
+        bot.send_message(chat_id=LOG_CHANNEL_ID, text=log_msg + "\n\n⚠️ 𝐔𝐒𝐄𝐑 𝐇𝐀𝐒 𝐍𝐎 𝐏𝐑𝐎𝐅𝐈𝐋𝐄 𝐏𝐇𝐎𝐓𝐎 ☠️")
     except Exception as e:
         print(f"Log error: {e}")
 
