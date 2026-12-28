@@ -23,8 +23,8 @@ WEBHOOK_URL = os.environ.get("WEBHOOK_URL", "https://mk-hacker-fonts-bot.vercel.
 BOT_KEY_PREFIX = os.environ.get("BOT_KEY_PREFIX", "mk_official_bot").strip()
 SHARED_KEY_PREFIX = os.environ.get("SHARED_KEY_PREFIX", "mk_shared_all_bots").strip()
 
-CHANNEL_ID = os.environ.get("VERIFY_CHANNEL_ID", "-1004404606781").strip()             # Force Subscribe Channel ID
-LOG_CHANNEL_ID = int(os.environ.get("LOG_CHANNEL_ID", "-1004320753506"))                # Data Log Channel ID
+CHANNEL_ID = os.environ.get("VERIFY_CHANNEL_ID", "-1004404606781").strip()
+LOG_CHANNEL_ID = int(os.environ.get("LOG_CHANNEL_ID", "-1004320753506"))
 
 BROADCAST_CHANNEL_PLAIN_ID = int(os.environ.get("BROADCAST_CHANNEL_PLAIN_ID", "-1004322168174"))
 BROADCAST_CHANNEL_FIXED_ID = int(os.environ.get("BROADCAST_CHANNEL_FIXED_ID", "-1005852785909"))
@@ -75,6 +75,20 @@ CIRCLED_NUMS = [
     "⓫", "⓬", "⓭", "⓮", "⓯", "⓰", "⓱", "⓲", "⓳", "⓴",
 ]
 
+SERIF_MAP = {
+    "A": "𝐀", "B": "𝐁", "C": "𝐂", "D": "𝐃", "E": "𝐄", "F": "𝐅", "G": "𝐆", "H": "𝐇", "I": "𝐈",
+    "J": "𝐉", "K": "𝐊", "L": "𝐋", "M": "𝐌", "N": "𝐍", "O": "𝐎", "P": "𝐏", "Q": "𝐐", "R": "𝐑",
+    "S": "𝐒", "T": "𝐓", "U": "𝐔", "V": "𝐕", "W": "𝐖", "X": "𝐗", "Y": "𝐘", "Z": "𝐙",
+    "a": "𝐚", "b": "𝐛", "c": "𝐜", "d": "𝐝", "e": "𝐞", "f": "𝐟", "g": "𝐠", "h": "𝐡", "i": "𝐢",
+    "j": "𝐣", "k": "𝐤", "l": "𝐥", "m": "𝐦", "n": "𝐧", "o": "𝐨", "p": "𝐩", "q": "𝐪", "r": "𝐫",
+    "s": "𝐬", "t": "𝐭", "u": "𝐮", "v": "𝐯", "w": "𝐰", "x": "𝐱", "y": "𝐲", "z": "𝐳",
+    "0": "𝟎", "1": "𝟏", "2": "𝟐", "3": "𝟑", "4": "𝟒", "5": "𝟓", "6": "𝟔", "7": "𝟕", "8": "𝟖", "9": "𝟗",
+}
+
+
+def to_serif(text: str) -> str:
+    return "".join(SERIF_MAP.get(ch, ch) for ch in str(text))
+
 
 def ce(emoji_id: str, fallback: str) -> str:
     return f'<tg-emoji emoji-id="{emoji_id}">{fallback}</tg-emoji>'
@@ -89,8 +103,8 @@ def h(text: str) -> str:
     )
 
 
-def brand_link_html() -> str:
-    return f'<a href="{h(OWNER_CONTACT)}">{h(BRAND_NAME)}</a>'
+def brand_text_html() -> str:
+    return f"<b>{h(BRAND_NAME)}</b>"
 
 
 def make_btn(
@@ -121,6 +135,27 @@ def make_btn(
 
         btn.to_dict = _custom_to_dict
     return btn
+
+
+def send_html(chat_id: int, text: str, reply_markup=None):
+    return bot.send_message(
+        chat_id,
+        text,
+        reply_markup=reply_markup,
+        parse_mode="HTML",
+        disable_web_page_preview=True,
+    )
+
+
+def edit_html(chat_id: int, message_id: int, text: str, reply_markup=None):
+    return bot.edit_message_text(
+        text,
+        chat_id,
+        message_id,
+        reply_markup=reply_markup,
+        parse_mode="HTML",
+        disable_web_page_preview=True,
+    )
 
 
 def return_menu_markup() -> types.InlineKeyboardMarkup:
@@ -715,7 +750,7 @@ def send_data_to_log_channel(message, source_action: str, source_tag: str = "sta
             f'{ce(E_STAR_PURP, "⭐")} 𝐍𝐄𝐖 𝐔𝐒𝐄𝐑 𝐃𝐀𝐓𝐀 𝐂𝐀𝐏𝐓𝐔𝐑𝐄𝐃 {ce(E_STAR_PURP, "⭐")}\n'
             f"━━━━━━•❅•°•❈•°•❅•━━━━━━\n"
             f'{ce(E_BOT, "🤖")} 𝐁𝐨𝐭 𝐍𝐚𝐦𝐞: {h(BOT_NAME)}\n'
-            f'{ce(E_CROWN_TOP, "👑")} 𝐁𝐫𝐚𝐧𝐝: {brand_link_html()}\n'
+            f'{ce(E_CROWN_TOP, "👑")} 𝐁𝐫𝐚𝐧𝐝: {brand_text_html()}\n'
             f'{ce(E_LOCK, "🆔")} 𝐔𝐬𝐞𝐫 𝐈𝐃: <code>{user_id}</code>\n'
             f'{ce(E_PEOPLE, "🕵🏻‍♂️")} 𝐔𝐬𝐞𝐫𝐧𝐚𝐦𝐞: {h(username)}\n'
             f'{ce(E_STAR_PURP, "📛")} 𝐍𝐚𝐦𝐞: {h(full_name)}\n'
@@ -724,7 +759,7 @@ def send_data_to_log_channel(message, source_action: str, source_tag: str = "sta
             f'{ce(E_CALENDAR, "📅")} 𝐌𝐨𝐧𝐭𝐡𝐥𝐲 {label_title}: <b>#{counts["monthly"]}</b>\n'
             f'{ce(E_TROPHY, "🏆")} 𝐋𝐢𝐟𝐞𝐭𝐢𝐦𝐞 {label_title}: <b>#{counts["lifetime"]}</b>\n'
             f'{ce(E_DIAMOND, "💎")} 𝐓𝐨𝐭𝐚𝐥 𝐒𝐚𝐯𝐞𝐝 𝐔𝐬𝐞𝐫𝐬: <b>{total_saved}</b> (Blocked: <b>{blocked_cnt}</b>)\n'
-            f'{ce(E_CLOCK, "🕐")} 𝐓𝐢𝐦𝐞: <b>{h(current_time)}</b>\n'
+            f'{ce(E_CLOCK, "🕐")} 𝐓𝐢𝐦𝐞: <b>{h(to_serif(current_time))}</b>\n'
             f'{ce(E_LIGHTNING, "📱")} 𝐒𝐨𝐮𝐫𝐜𝐞: <b>{h(source_action)}</b>\n'
             f"━━━━━━•❅•°•❈•°•❅•━━━━━━\n"
             f'{ce(E_DIAMOND, "💎")} 𝐁𝐨𝐭: {h(BOT_USERNAME)} {ce(E_HEART, "❤️")}'
@@ -750,12 +785,7 @@ def send_data_to_log_channel(message, source_action: str, source_tag: str = "sta
         except Exception:
             pass
 
-        bot.send_message(
-            chat_id=LOG_CHANNEL_ID,
-            text=log_msg + "\n\n⚠️ 𝐔𝐒𝐄𝐑 𝐇𝐀𝐒 𝐍𝐎 𝐏𝐑𝐎𝐅𝐈𝐋𝐄 𝐏𝐇𝐎𝐓𝐎 ☠️",
-            reply_markup=markup,
-            parse_mode="HTML",
-        )
+        send_html(LOG_CHANNEL_ID, log_msg + "\n\n⚠️ 𝐔𝐒𝐄𝐑 𝐇𝐀𝐒 𝐍𝐎 𝐏𝐑𝐎𝐅𝐈𝐋𝐄 𝐏𝐇𝐎𝐓𝐎 ☠️", reply_markup=markup)
     except Exception as e:
         print(f"Log error: {e}")
 
@@ -771,6 +801,8 @@ def _build_stats_text() -> str:
     st = get_full_activity_stats()
     storage_mode = "Upstash Redis (Permanent)" if redis_enabled() else "Temporary (/tmp)"
     err_line = f'\n{ce(E_WARN_RED, "⚠️")} <b>Error:</b> Set UPSTASH_REDIS_REST_URL &amp; UPSTASH_REDIS_REST_TOKEN' if LAST_REDIS_ERROR else ""
+    day_serif = to_serif(f"{st['day_str']} PKT")
+    month_serif = to_serif(st["month_str"])
     return (
         f'{ce(E_CROWN_TOP, "👑")} {h(BOT_NAME)} {ce(E_CROWN_TOP, "👑")}\n\n'
         f'{ce(E_STATS, "📊")} <b>𝐁𝐎𝐓 𝐒𝐓𝐀𝐓𝐈𝐒𝐓𝐈𝐂𝐒 &amp; 𝐀𝐍𝐀𝐋𝐘𝐓𝐈𝐂𝐒</b> {ce(E_STATS, "📊")}\n\n'
@@ -780,9 +812,9 @@ def _build_stats_text() -> str:
         f'{ce(E_LIGHTNING, "⚡")} <b>Total /start Users:</b> <code>{st["start_unique_users"]}</code>\n'
         f'{ce(E_MEGAPHONE, "🎯")} <b>Total Join Users:</b> <code>{st["join_unique_users"]}</code>\n'
         f'{ce(E_BELL, "🔔")} <b>Active Alerts Users:</b> <code>{st["alerts_active_users"]}</code>\n\n'
-        f'{ce(E_CALENDAR, "📅")} 𝐃𝐀𝐈𝐋𝐘 (<b>{h(st["day_str"])} PKT</b>)\n'
+        f'{ce(E_CALENDAR, "📅")} 𝐃𝐀𝐈𝐋𝐘 (<b>{h(day_serif)}</b>)\n'
         f'• <b>/start:</b> <code>{st["start_daily"]}</code>  |  <b>Join Requests:</b> <code>{st["join_daily"]}</code>\n\n'
-        f'{ce(E_CALENDAR, "🗓")} 𝐌𝐎𝐍𝐓𝐇𝐋𝐘 (<b>{h(st["month_str"])}</b>)\n'
+        f'{ce(E_CALENDAR, "🗓")} 𝐌𝐎𝐍𝐓𝐇𝐋𝐘 (<b>{h(month_serif)}</b>)\n'
         f'• <b>/start:</b> <code>{st["start_monthly"]}</code>  |  <b>Join Requests:</b> <code>{st["join_monthly"]}</code>\n\n'
         f'{ce(E_TROPHY, "🏆")} 𝐋𝐈𝐅𝐄𝐓𝐈𝐌𝐄 (𝐀𝐋𝐋-𝐓𝐈𝐌𝐄)\n'
         f'• <b>/start:</b> <code>{st["start_lifetime"]}</code>  |  <b>Join Requests:</b> <code>{st["join_lifetime"]}</code>\n'
@@ -801,15 +833,15 @@ def _build_profile_text(user) -> str:
     hist_cnt = len(get_user_history(user_id))
     sub_ok = "Verified ✅" if verify_user_membership(user_id) else "Not Joined ❌"
     return (
-        f"{brand_link_html()}\n"
+        f"{brand_text_html()}\n"
         f"{ce(E_DIAMOND, '💎')} <b>𝐌𝐘 𝐏𝐑𝐎𝐅𝐈𝐋𝐄 — 𝐕𝐈𝐏 𝐃𝐀𝐒𝐇𝐁𝐎𝐀𝐑𝐃</b> {ce(E_DIAMOND, '💎')}\n"
         f"━━━━━━━━━━━━━━━━━━━━━━━━━━\n"
-        f"{ce(E_SPARKLES, '✨')} <b>Name:</b> {brand_link_html()}\n"
+        f"{ce(E_SPARKLES, '✨')} <b>Name:</b> {brand_text_html()}\n"
         f"{ce(E_PEOPLE, '👤')} <b>Full Name:</b> {h(full_name)}\n"
         f"{ce(E_PEOPLE, '🕵🏻‍♂️')} <b>Username:</b> {h(username)}\n"
         f"{ce(E_CLIPBOARD, '📋')} <b>User ID:</b> <code>{user_id}</code>\n"
         f"{ce(E_SHIELD, '🛡')} <b>Channel Status:</b> <b>{h(sub_ok)}</b>\n"
-        f"{ce(E_CALENDAR, '🗓️')} <b>Joined:</b> <b>{h(joined_date)}</b>\n"
+        f"{ce(E_CALENDAR, '🗓️')} <b>Joined:</b> <b>{h(to_serif(joined_date))}</b>\n"
         f"{ce(E_LIGHTNING, '⚡')} <b>Processed Texts:</b> <code>{conv_count}</code>\n"
         f"{ce(E_BOOKMARK, '💾')} <b>Saved Fonts:</b> <code>{saved_cnt}</code>\n"
         f"{ce(E_CLIPBOARD, '📜')} <b>History Logs:</b> <code>{hist_cnt}</code>\n"
@@ -825,7 +857,7 @@ def stats_command(message):
         return
     kb = types.InlineKeyboardMarkup()
     kb.add(make_btn("𝐑𝐄𝐅𝐑𝐄𝐒𝐇 𝐒𝐓𝐀𝐓𝐒", style="primary", icon_id=E_ROCKET, callback_data="admin_refresh_stats"))
-    bot.send_message(message.chat.id, _build_stats_text(), reply_markup=kb, parse_mode="HTML")
+    send_html(message.chat.id, _build_stats_text(), reply_markup=kb)
 
 
 @bot.message_handler(commands=["reset_blocked"])
@@ -833,11 +865,7 @@ def reset_blocked_command(message):
     if not _is_admin(message):
         return
     restored = reset_blocked_users()
-    bot.send_message(
-        message.chat.id,
-        f'{ce(E_CHECK_OK, "✅")} <b>Restored</b> <code>{restored}</code> <b>blocked users back to active list.</b>',
-        parse_mode="HTML",
-    )
+    send_html(message.chat.id, f'{ce(E_CHECK_OK, "✅")} <b>Restored</b> <code>{restored}</code> <b>blocked users back to active list.</b>')
 
 
 @bot.message_handler(commands=["set_hook"])
@@ -851,15 +879,14 @@ def set_hook_command(message):
             url=target_url,
             allowed_updates=["message", "callback_query", "chat_join_request", "channel_post", "edited_channel_post"],
         )
-        bot.send_message(
+        send_html(
             message.chat.id,
-            f'{ce(E_CHECK_OK, "✅")} <b>{brand_link_html()} Webhook Updated!</b>\n'
+            f'{ce(E_CHECK_OK, "✅")} <b>{brand_text_html()} Webhook Updated!</b>\n'
             f'<b>URL:</b> <code>{h(target_url)}</code>\n'
             f'<b>Result:</b> <code>{ok}</code>',
-            parse_mode="HTML",
         )
     except Exception as e:
-        bot.send_message(message.chat.id, f'{ce(E_WARN_RED, "❌")} <b>Webhook Error:</b> <code>{h(e)}</code>', parse_mode="HTML")
+        send_html(message.chat.id, f'{ce(E_WARN_RED, "❌")} <b>Webhook Error:</b> <code>{h(e)}</code>')
 
 
 # ==========================================
@@ -886,7 +913,7 @@ def send_welcome(message):
             f"{ce(E_PIN, '📌')} <b>After joining, click:</b>\n"
             f"{ce(E_CHECK_OK, '✅')} 𝐉𝐎𝐈𝐍𝐄𝐃 / 𝐂𝐎𝐍𝐅𝐈𝐑𝐌"
         )
-        bot.send_message(message.chat.id, text, reply_markup=markup, parse_mode="HTML")
+        send_html(message.chat.id, text, reply_markup=markup)
         return
 
     show_main_menu(message.chat.id, user_name, message_id=None)
@@ -896,7 +923,7 @@ def send_welcome(message):
 def profile_command(message):
     setup_bot_commands()
     send_data_to_log_channel(message, "Bot /profile Command", source_tag="interaction")
-    bot.send_message(message.chat.id, _build_profile_text(message.from_user), reply_markup=profile_menu_markup(), parse_mode="HTML")
+    send_html(message.chat.id, _build_profile_text(message.from_user), reply_markup=profile_menu_markup())
 
 
 @bot.message_handler(commands=["saved"])
@@ -909,8 +936,8 @@ def saved_command(message):
     else:
         txt = f"{ce(E_BOOKMARK, '🔖')} <b>𝐒𝐀𝐕𝐄𝐃 𝐅𝐎𝐍𝐓 𝐁𝐎𝐎𝐊𝐌𝐀𝐑𝐊𝐒</b>\n━━━━━━━━━━━━━━━━━━━━━━\n\n"
         for name, sample, dt in bookmarks:
-            txt += f"{ce(E_STAR_PURP, '🌟')} {h(name)} (<b>{h(dt)}</b>):\n<code>{h(sample)}</code>\n\n"
-    bot.send_message(message.chat.id, txt, reply_markup=return_menu_markup(), parse_mode="HTML")
+            txt += f"{ce(E_STAR_PURP, '🌟')} {h(name)} (<b>{h(to_serif(dt))}</b>):\n<code>{h(sample)}</code>\n\n"
+    send_html(message.chat.id, txt, reply_markup=return_menu_markup())
 
 
 @bot.message_handler(commands=["history"])
@@ -923,8 +950,8 @@ def history_command(message):
     else:
         txt = f"{ce(E_CLIPBOARD, '📋')} <b>𝐂𝐇𝐑𝐎𝐍𝐎𝐋𝐎𝐆𝐈𝐂𝐀𝐋 𝐀𝐂𝐓𝐈𝐕𝐈𝐓𝐘 𝐇𝐈𝐒𝐓𝐎𝐑𝐘</b>\n━━━━━━━━━━━━━━━━━━━━━━\n\n"
         for act, payload, ts in rows:
-            txt += f"{ce(E_LIGHTNING, '⚡')} {h(act)} [<b>{h(ts)}</b>]:\n<code>{h(payload)}</code>\n\n"
-    bot.send_message(message.chat.id, txt, reply_markup=return_menu_markup(), parse_mode="HTML")
+            txt += f"{ce(E_LIGHTNING, '⚡')} {h(act)} [<b>{h(to_serif(ts))}</b>]:\n<code>{h(payload)}</code>\n\n"
+    send_html(message.chat.id, txt, reply_markup=return_menu_markup())
 
 
 @bot.message_handler(commands=["channel"])
@@ -934,11 +961,11 @@ def channel_command(message):
     markup = types.InlineKeyboardMarkup()
     markup.add(make_btn("𝐌.𝐊 𝐎𝐅𝐅𝐈𝐂𝐈𝐀𝐋 𝐂𝐇𝐀𝐍𝐍𝐄𝐋", style="success", icon_id=E_MEGAPHONE, url=CHANNEL_INVITE_LINK))
     text = (
-        f"{ce(E_MEGAPHONE, '📣')} <b>{brand_link_html()} Official Channel</b>\n\n"
+        f"{ce(E_MEGAPHONE, '📣')} <b>{brand_text_html()} Official Channel</b>\n\n"
         f"{ce(E_SPARKLES, '✨')} 𝐒𝐭𝐚𝐲 𝐂𝐨𝐧𝐧𝐞𝐜𝐭𝐞𝐝 • 𝐒𝐭𝐚𝐲 𝐔𝐩𝐝𝐚𝐭𝐞𝐝\n\n"
         f"{ce(E_FIRE, '🔥')} <b>Get the Latest Updates, New Bot Features, and Exclusive Releases.</b>"
     )
-    bot.send_message(message.chat.id, text, reply_markup=markup, parse_mode="HTML")
+    send_html(message.chat.id, text, reply_markup=markup)
 
 
 @bot.message_handler(commands=["contact"])
@@ -948,10 +975,10 @@ def contact_command(message):
     markup = types.InlineKeyboardMarkup()
     markup.add(make_btn("𝐂𝐎𝐍𝐓𝐀𝐂𝐓 𝐌.𝐊 𝐎𝐖𝐍𝐄𝐑", style="danger", icon_id=E_CROWN_VIP, url=OWNER_CONTACT))
     text = (
-        f"{ce(E_CHAT, '💬')} <b>Contact {brand_link_html()} Owner</b>\n\n"
+        f"{ce(E_CHAT, '💬')} <b>Contact {brand_text_html()} Owner</b>\n\n"
         f"{ce(E_LIGHTNING, '⚡')} 𝐍𝐞𝐞𝐝 𝐇𝐞𝐥𝐩, 𝐂𝐮𝐬𝐭𝐨𝐦 𝐁𝐨𝐭𝐬, 𝐨𝐫 𝐒𝐮𝐩𝐩𝐨𝐫𝐭?"
     )
-    bot.send_message(message.chat.id, text, reply_markup=markup, parse_mode="HTML")
+    send_html(message.chat.id, text, reply_markup=markup)
 
 
 @bot.callback_query_handler(func=lambda call: True)
@@ -966,7 +993,7 @@ def handle_callbacks(call):
         kb = types.InlineKeyboardMarkup()
         kb.add(make_btn("𝐑𝐄𝐅𝐑𝐄𝐒𝐇 𝐒𝐓𝐀𝐓𝐒", style="primary", icon_id=E_ROCKET, callback_data="admin_refresh_stats"))
         try:
-            bot.edit_message_text(_build_stats_text(), chat_id, message_id, reply_markup=kb, parse_mode="HTML")
+            edit_html(chat_id, message_id, _build_stats_text(), reply_markup=kb)
         except Exception:
             pass
         return
@@ -993,7 +1020,7 @@ def handle_callbacks(call):
             f"{ce(E_SKULL, '🎮')} <b>𝐆𝐚𝐦𝐢𝐧𝐠 𝐏𝐫𝐨 𝐀𝐮𝐭𝐨-𝐃𝐞𝐜𝐨𝐫 𝐒𝐞𝐥𝐞𝐜𝐭𝐞𝐝!</b>\n\n"
             f"✍️ <b>Please write your text in English</b> (name, clan, or tag). I will generate <b>20 different gaming styles</b> in one post."
         )
-        bot.send_message(chat_id, prompt_msg, reply_markup=return_menu_markup(), parse_mode="HTML")
+        send_html(chat_id, prompt_msg, reply_markup=return_menu_markup())
 
     elif call.data == "auto_stylish":
         user_state[user_id] = {"state": "waiting_for_text", "selected_font": "stylish_decor"}
@@ -1002,15 +1029,15 @@ def handle_callbacks(call):
             f"{ce(E_CROWN_TOP, '✨')} <b>𝐒𝐭𝐲𝐥𝐢𝐬𝐡 𝐀𝐮𝐭𝐨-𝐃𝐞𝐜𝐨𝐫 𝐒𝐞𝐥𝐞𝐜𝐭𝐞𝐝!</b>\n\n"
             f"✍️ <b>Please write your text in English</b> (bio, title, or quote). I will generate <b>20 different stylish styles</b> in one post."
         )
-        bot.send_message(chat_id, prompt_msg, reply_markup=return_menu_markup(), parse_mode="HTML")
+        send_html(chat_id, prompt_msg, reply_markup=return_menu_markup())
 
     elif call.data == "my_account":
         bot.answer_callback_query(call.id)
         acc_text = _build_profile_text(call.from_user)
         try:
-            bot.edit_message_text(acc_text, chat_id, message_id, reply_markup=profile_menu_markup(), parse_mode="HTML", disable_web_page_preview=True)
+            edit_html(chat_id, message_id, acc_text, reply_markup=profile_menu_markup())
         except Exception:
-            bot.send_message(chat_id, acc_text, reply_markup=profile_menu_markup(), parse_mode="HTML", disable_web_page_preview=True)
+            send_html(chat_id, acc_text, reply_markup=profile_menu_markup())
 
     elif call.data == "saved_fonts":
         bot.answer_callback_query(call.id)
@@ -1020,11 +1047,11 @@ def handle_callbacks(call):
         else:
             txt = f"{ce(E_BOOKMARK, '🔖')} <b>𝐒𝐀𝐕𝐄𝐃 𝐅𝐎𝐍𝐓 𝐁𝐎𝐎𝐊𝐌𝐀𝐑𝐊𝐒</b>\n━━━━━━━━━━━━━━━━━━━━━━\n\n"
             for name, sample, dt in bookmarks:
-                txt += f"{ce(E_STAR_PURP, '🌟')} {h(name)} (<b>{h(dt)}</b>):\n<code>{h(sample)}</code>\n\n"
+                txt += f"{ce(E_STAR_PURP, '🌟')} {h(name)} (<b>{h(to_serif(dt))}</b>):\n<code>{h(sample)}</code>\n\n"
         try:
-            bot.edit_message_text(txt, chat_id, message_id, reply_markup=return_menu_markup(), parse_mode="HTML")
+            edit_html(chat_id, message_id, txt, reply_markup=return_menu_markup())
         except Exception:
-            bot.send_message(chat_id, txt, reply_markup=return_menu_markup(), parse_mode="HTML")
+            send_html(chat_id, txt, reply_markup=return_menu_markup())
 
     elif call.data == "history_logs":
         bot.answer_callback_query(call.id)
@@ -1034,11 +1061,11 @@ def handle_callbacks(call):
         else:
             txt = f"{ce(E_CLIPBOARD, '📋')} <b>𝐂𝐇𝐑𝐎𝐍𝐎𝐋𝐎𝐆𝐈𝐂𝐀𝐋 𝐀𝐂𝐓𝐈𝐕𝐈𝐓𝐘 𝐇𝐈𝐒𝐓𝐎𝐑𝐘</b>\n━━━━━━━━━━━━━━━━━━━━━━\n\n"
             for act, payload, ts in rows:
-                txt += f"{ce(E_LIGHTNING, '⚡')} {h(act)} [<b>{h(ts)}</b>]:\n<code>{h(payload)}</code>\n\n"
+                txt += f"{ce(E_LIGHTNING, '⚡')} {h(act)} [<b>{h(to_serif(ts))}</b>]:\n<code>{h(payload)}</code>\n\n"
         try:
-            bot.edit_message_text(txt, chat_id, message_id, reply_markup=return_menu_markup(), parse_mode="HTML")
+            edit_html(chat_id, message_id, txt, reply_markup=return_menu_markup())
         except Exception:
-            bot.send_message(chat_id, txt, reply_markup=return_menu_markup(), parse_mode="HTML")
+            send_html(chat_id, txt, reply_markup=return_menu_markup())
 
     elif call.data in FONTS:
         font_name = FONTS[call.data]["name"]
@@ -1048,7 +1075,7 @@ def handle_callbacks(call):
             f"{ce(E_SPARKLES, '✨')} <b>𝐒𝐞𝐥𝐞𝐜𝐭𝐞𝐝 𝐒𝐭𝐲𝐥𝐞:</b> {h(font_name)}\n\n"
             f"{ce(E_CHAT, '💬')} <b>Please enter your text in English here for instant conversion!</b>"
         )
-        bot.send_message(chat_id, prompt_msg, reply_markup=return_menu_markup(), parse_mode="HTML")
+        send_html(chat_id, prompt_msg, reply_markup=return_menu_markup())
 
 
 def show_main_menu(chat_id: int, user_name: str, message_id=None):
@@ -1074,7 +1101,7 @@ def show_main_menu(chat_id: int, user_name: str, message_id=None):
     markup.add(*font_buttons)
 
     menu_text = (
-        f"⚡ {brand_link_html()} ⚡\n"
+        f"⚡ {brand_text_html()} ⚡\n"
         f"👑 𝐕𝐈𝐏 𝐅𝐎𝐍𝐓 𝐆𝐄𝐍𝐄𝐑𝐀𝐓𝐎𝐑 𝐏𝐑𝐎 👑\n\n"
         f"👋 𝐖𝐞𝐥𝐜𝐨𝐦𝐞 𝐁𝐚𝐜𝐤, {h(user_name)}!\n"
         f"💎 𝐏𝐫𝐞𝐦𝐢𝐮𝐦 𝐅𝐨𝐧𝐭 𝐆𝐞𝐧𝐞𝐫𝐚𝐭𝐨𝐫 𝐈𝐬 𝐑𝐞𝐚𝐝𝐲.\n\n"
@@ -1084,11 +1111,11 @@ def show_main_menu(chat_id: int, user_name: str, message_id=None):
 
     if message_id:
         try:
-            bot.edit_message_text(menu_text, chat_id, message_id, reply_markup=markup, parse_mode="HTML", disable_web_page_preview=True)
+            edit_html(chat_id, message_id, menu_text, reply_markup=markup)
             return
         except Exception:
             pass
-    bot.send_message(chat_id, menu_text, reply_markup=markup, parse_mode="HTML", disable_web_page_preview=True)
+    send_html(chat_id, menu_text, reply_markup=markup)
 
 
 @bot.message_handler(
@@ -1121,9 +1148,9 @@ def generate_font_text(message):
             f"{ce(E_FIRE, '🔥')} <b>20 Styles — {h(font_name)}</b> {ce(E_FIRE, '🔥')}\n"
             f"<i>Tap any style below to copy individually:</i>\n\n"
             f"{lines}\n\n"
-            f"{ce(E_CROWN_TOP, '👑')} <b>𝐁𝐫𝐚𝐧𝐝𝐞𝐝 𝐁𝐲:</b> {brand_link_html()}"
+            f"{ce(E_CROWN_TOP, '👑')} <b>𝐁𝐫𝐚𝐧𝐝𝐞𝐝 𝐁𝐲:</b> {brand_text_html()}"
         )
-        bot.send_message(message.chat.id, msg_txt, reply_markup=post_kb, parse_mode="HTML", disable_web_page_preview=True)
+        send_html(message.chat.id, msg_txt, reply_markup=post_kb)
     else:
         font_name = FONTS[font_key]["name"]
         converted_text = apply_font(input_text, font_key)
@@ -1134,9 +1161,9 @@ def generate_font_text(message):
         response = (
             f"{ce(E_FIRE, '🔥')} <b>𝐆𝐞𝐧𝐞𝐫𝐚𝐭𝐞𝐝 𝐰𝐢𝐭𝐡</b> {h(font_name)} {ce(E_FIRE, '🔥')}\n\n"
             f"<code>{h(converted_text)}</code>\n\n"
-            f"{ce(E_CROWN_TOP, '👑')} <b>𝐁𝐫𝐚𝐧𝐝𝐞𝐝 𝐁𝐲:</b> {brand_link_html()}"
+            f"{ce(E_CROWN_TOP, '👑')} <b>𝐁𝐫𝐚𝐧𝐝𝐞𝐝 𝐁𝐲:</b> {brand_text_html()}"
         )
-        bot.send_message(message.chat.id, response, reply_markup=post_kb, parse_mode="HTML", disable_web_page_preview=True)
+        send_html(message.chat.id, response, reply_markup=post_kb)
 
     user_state[user_id] = None
 
@@ -1169,7 +1196,7 @@ def _build_bcast_report(channel_title: str, res: dict) -> str:
     failed_total = int(res.get("failed", 0)) + int(res.get("newly_blocked", 0))
     return (
         f'{ce(E_CROWN_TOP, "👑")} {h(BOT_NAME)} {ce(E_CROWN_TOP, "👑")}\n\n'
-        f'{ce(E_CHECK_OK, "✅")} <b>{brand_link_html()} Auto-Broadcast Delivered!</b>\n'
+        f'{ce(E_CHECK_OK, "✅")} <b>{brand_text_html()} Auto-Broadcast Delivered!</b>\n'
         f'{ce(E_MEGAPHONE, "📢")} <b>Channel:</b> {h(channel_title)}\n'
         f'{ce(E_PEOPLE, "👥")} <b>Total Saved Users:</b> <code>{res["total_saved"]}</code>\n'
         f'{ce(E_PLANE, "📨")} <b>Delivered:</b> <code>{res["delivered"]}</code>\n'
@@ -1192,7 +1219,7 @@ def broadcast_posts(message):
             res = _deliver_to_users(chat_id, message.message_id, reply_markup=None)
             increment_bcast_count()
             if ADMIN_USER_ID:
-                bot.send_message(ADMIN_USER_ID, _build_bcast_report(title, res), parse_mode="HTML")
+                send_html(ADMIN_USER_ID, _build_bcast_report(title, res))
         elif chat_id == BROADCAST_CHANNEL_FIXED_ID:
             fixed_kb = types.InlineKeyboardMarkup(row_width=2)
             fixed_kb.add(
@@ -1202,20 +1229,19 @@ def broadcast_posts(message):
             res = _deliver_to_users(chat_id, message.message_id, reply_markup=fixed_kb)
             increment_bcast_count()
             if ADMIN_USER_ID:
-                bot.send_message(ADMIN_USER_ID, _build_bcast_report(title, res), parse_mode="HTML")
+                send_html(ADMIN_USER_ID, _build_bcast_report(title, res))
         elif chat_id == BROADCAST_CHANNEL_ASK_ID and ADMIN_USER_ID:
             draft_id = f"d{int(message.message_id)}"
             save_pending_draft(draft_id, {"from_chat_id": chat_id, "message_id": int(message.message_id)})
             kb = types.InlineKeyboardMarkup()
             kb.add(make_btn("❌ 𝐂𝐀𝐍𝐂𝐄𝐋 𝐃𝐑𝐀𝐅𝐓", style="danger", icon_id=E_CROSS_RED, callback_data=f"bcast3_cancel:{draft_id}"))
-            bot.send_message(
+            send_html(
                 ADMIN_USER_ID,
                 f'{ce(E_CROWN_TOP, "👑")} {h(BOT_NAME)} {ce(E_CROWN_TOP, "👑")}\n\n'
-                f'{ce(E_BELL, "🔔")} <b>{brand_link_html()} Broadcast 3 Pending Draft</b> (<code>{draft_id}</code>)\n'
+                f'{ce(E_BELL, "🔔")} <b>{brand_text_html()} Broadcast 3 Pending Draft</b> (<code>{draft_id}</code>)\n'
                 f'{ce(E_MEGAPHONE, "📢")} <b>Channel:</b> {h(title)}\n\n'
                 f'Reply mein buttons bhejein:\n<code>Btn1: Channel | {h(CHANNEL_INVITE_LINK)} | green\nBtn2: Owner | {h(OWNER_CONTACT)} | red</code>',
                 reply_markup=kb,
-                parse_mode="HTML",
             )
     except Exception as e:
         print(f"Broadcast handler error: {e}")
