@@ -44,7 +44,7 @@ BOT_START_URL = os.environ.get("BOT_START_URL", f"https://t.me/{BOT_USERNAME.lst
 CUSTOM_EMOJI_MODE = os.environ.get("USE_CUSTOM_EMOJI_TAGS", "1").strip().lower()
 
 # ==========================================
-# 🪄 CODEX PREMIUM EMOJI IDs (UPDATED)
+# 🪄 CODEX PREMIUM EMOJI IDs (SYNCED)
 # ==========================================
 E_ROCKET = "5188481279963715781"
 E_CROWN_VIP = "6217457162348663884"
@@ -116,7 +116,6 @@ _EMOJI_RUNTIME = {
     "premium_ok": CUSTOM_EMOJI_MODE != "0",
     "last_check": 0.0,
 }
-_EMOJI_TTL = 1800
 
 
 def use_custom_emojis() -> bool:
@@ -146,9 +145,9 @@ def ce(emoji_id: str, fallback: str) -> str:
 
 def brand_styled_html(name: str | None = None) -> str:
     raw = name if name is not None else BRAND_NAME
-    if not use_custom_emojis():
-        return h(raw)
     out = h(raw)
+    if not use_custom_emojis():
+        return out
     out = out.replace("😈", f'<tg-emoji emoji-id="{E_DEVIL}">😈</tg-emoji>')
     out = out.replace("☠️", f'<tg-emoji emoji-id="{E_SKULL}">☠️</tg-emoji>')
     return out
@@ -156,9 +155,9 @@ def brand_styled_html(name: str | None = None) -> str:
 
 def bot_styled_html(name: str | None = None) -> str:
     raw = name if name is not None else BOT_NAME
-    if not use_custom_emojis():
-        return h(raw)
     out = h(raw)
+    if not use_custom_emojis():
+        return out
     out = out.replace("😈", f'<tg-emoji emoji-id="{E_DEVIL}">😈</tg-emoji>')
     out = out.replace("☠️", f'<tg-emoji emoji-id="{E_SKULL}">☠️</tg-emoji>')
     out = out.replace("😘", f'<tg-emoji emoji-id="{E_KISS}">😘</tg-emoji>')
@@ -194,7 +193,6 @@ def make_btn(
     text: str,
     style: str = "primary",
     icon_id: str | None = None,
-    secondary_icon_id: str | None = None,
     callback_data: str | None = None,
     url: str | None = None,
 ) -> types.InlineKeyboardButton:
@@ -204,19 +202,12 @@ def make_btn(
         extra["style"] = style
     if icon_id and use_custom_emojis():
         extra["icon_custom_emoji_id"] = str(icon_id)
-    if secondary_icon_id:
-        extra["secondary_icon_custom_emoji_id"] = str(secondary_icon_id)
-    for k, v in extra.items():
-        try:
-            setattr(btn, k, v)
-        except Exception:
-            pass
     if extra:
         orig_to_dict = btn.to_dict
 
         def _custom_to_dict(_self=btn, _extra=extra, _orig=orig_to_dict):
             d = _orig()
-            d.update({k: v for k, v in _extra.items() if k != "secondary_icon_custom_emoji_id"})
+            d.update(_extra)
             return d
 
         btn.to_dict = _custom_to_dict
@@ -234,7 +225,7 @@ def send_html(chat_id: int, text: str, reply_markup=None):
         )
     except Exception as e:
         err = str(e).lower()
-        if any(k in err for k in ("emoji", "custom_emoji", "icon_custom_emoji", "entities", "parse")):
+        if any(k in err for k in ("emoji", "custom_emoji", "icon_custom_emoji", "entities", "parse", "bad request")):
             _set_premium_flag(False)
             return bot.send_message(
                 chat_id,
@@ -258,7 +249,9 @@ def edit_html(chat_id: int, message_id: int, text: str, reply_markup=None):
         )
     except Exception as e:
         err = str(e).lower()
-        if any(k in err for k in ("emoji", "custom_emoji", "icon_custom_emoji", "entities", "parse")):
+        if "message is not modified" in err:
+            return None
+        if any(k in err for k in ("emoji", "custom_emoji", "icon_custom_emoji", "entities", "parse", "bad request")):
             _set_premium_flag(False)
             return bot.edit_message_text(
                 strip_custom_emoji_tags(text),
@@ -290,7 +283,7 @@ def profile_menu_markup() -> types.InlineKeyboardMarkup:
         make_btn("𝐇𝐢𝐬𝐭𝐨𝐫𝐲 𝐋𝐨𝐠𝐬", style="primary", icon_id=E_CLIPBOARD, callback_data="history_logs"),
     )
     kb.add(
-        make_btn("𝐂𝐎𝐍𝐓𝐀𝐂𝐓 𝐌.𝐊 𝐎𝐖𝐍𝐄𝐑", style="danger", icon_id=E_CROWN_TOP, secondary_icon_id=E_CHAT, url=OWNER_CONTACT),
+        make_btn("𝐂𝐎𝐍𝐓𝐀𝐂𝐓 𝐌.𝐊 𝐎𝐖𝐍𝐄𝐑", style="danger", icon_id=E_CROWN_TOP, url=OWNER_CONTACT),
         make_btn("𝐌.𝐊 𝐎𝐅𝐅𝐈𝐂𝐈𝐀𝐋 𝐂𝐇𝐀𝐍𝐍𝐄𝐋", style="success", icon_id=E_MEGAPHONE, url=CHANNEL_INVITE_LINK),
     )
     kb.add(
@@ -1026,7 +1019,7 @@ def send_welcome(message):
         markup.add(
             make_btn("𝐉𝐎𝐈𝐍 𝐌.𝐊 𝐎𝐅𝐅𝐈𝐂𝐈𝐀𝐋 𝐂𝐇𝐀𝐍𝐍𝐄𝐋", style="success", icon_id=E_MEGAPHONE, url=CHANNEL_INVITE_LINK),
             make_btn("𝐉𝐎𝐈𝐍𝐄𝐃 / 𝐂𝐎𝐍𝐅𝐈𝐑𝐌", style="primary", icon_id=E_CHECK_OK, callback_data="check_join"),
-            make_btn("𝐂𝐎𝐍𝐓𝐀𝐂𝐓 𝐌.𝐊 𝐎𝐖𝐍𝐄𝐑", style="danger", icon_id=E_CROWN_TOP, secondary_icon_id=E_CHAT, url=OWNER_CONTACT),
+            make_btn("𝐂𝐎𝐍𝐓𝐀𝐂𝐓 𝐌.𝐊 𝐎𝐖𝐍𝐄𝐑", style="danger", icon_id=E_CROWN_TOP, url=OWNER_CONTACT),
         )
         text = (
             f"👋 𝐇𝐞𝐥𝐥𝐨 {h(user_name)}!\n\n"
@@ -1095,7 +1088,7 @@ def contact_command(message):
     setup_bot_commands()
     send_data_to_log_channel(message, "Bot /contact Command", source_tag="interaction")
     markup = types.InlineKeyboardMarkup()
-    markup.add(make_btn("𝐂𝐎𝐍𝐓𝐀𝐂𝐓 𝐌.𝐊 𝐎𝐖𝐍𝐄𝐑", style="danger", icon_id=E_CROWN_TOP, secondary_icon_id=E_CHAT, url=OWNER_CONTACT))
+    markup.add(make_btn("𝐂𝐎𝐍𝐓𝐀𝐂𝐓 𝐌.𝐊 𝐎𝐖𝐍𝐄𝐑", style="danger", icon_id=E_CROWN_TOP, url=OWNER_CONTACT))
     text = (
         f"{ce(E_CHAT, '💬')} <b>Contact {brand_text_html()} Owner</b>\n\n"
         f"{ce(E_LIGHTNING, '⚡')} 𝐍𝐞𝐞𝐝 𝐇𝐞𝐥𝐩, 𝐂𝐮𝐬𝐭𝐨𝐦 𝐁𝐨𝐭𝐬, 𝐨𝐫 𝐒𝐮𝐩𝐩𝐨𝐫𝐭?"
@@ -1218,7 +1211,7 @@ def show_main_menu(chat_id: int, user_name: str, message_id=None):
     )
     markup.add(
         make_btn("𝐇𝐢𝐬𝐭𝐨𝐫𝐲 𝐋𝐨𝐠𝐬", style="primary", icon_id=E_CLIPBOARD, callback_data="history_logs"),
-        make_btn("𝐂𝐨𝐧𝐭𝐚𝐜𝐭 𝐎𝐰𝐧𝐞𝐫", style="danger", icon_id=E_CROWN_TOP, secondary_icon_id=E_CHAT, url=OWNER_CONTACT),
+        make_btn("𝐂𝐨𝐧𝐭𝐚𝐜𝐭 𝐎𝐰𝐧𝐞𝐫", style="danger", icon_id=E_CROWN_TOP, url=OWNER_CONTACT),
     )
     markup.add(
         make_btn("𝐆𝐚𝐦𝐢𝐧𝐠 𝐏𝐫𝐨 𝐅𝐨𝐧𝐭𝐬", style="danger", icon_id=E_GAMING, callback_data="auto_gaming"),
@@ -1357,7 +1350,7 @@ def broadcast_posts(message):
         elif chat_id == BROADCAST_CHANNEL_FIXED_ID:
             fixed_kb = types.InlineKeyboardMarkup(row_width=2)
             fixed_kb.add(
-                make_btn("𝐂𝐎𝐍𝐓𝐀𝐂𝐓 𝐎𝐖𝐍𝐄𝐑", style="danger", icon_id=E_CROWN_TOP, secondary_icon_id=E_CHAT, url=OWNER_CONTACT),
+                make_btn("𝐂𝐎𝐍𝐓𝐀𝐂𝐓 𝐎𝐖𝐍𝐄𝐑", style="danger", icon_id=E_CROWN_TOP, url=OWNER_CONTACT),
                 make_btn("𝐒𝐓𝐀𝐑𝐓 𝐓𝐇𝐄 𝐁𝐎𝐓", style="success", icon_id=E_ROCKET, url=BOT_START_URL),
             )
             res = _deliver_to_users(chat_id, message.message_id, reply_markup=fixed_kb)
