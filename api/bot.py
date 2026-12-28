@@ -32,12 +32,12 @@ BROADCAST_CHANNEL_ASK_ID = int(os.environ.get("BROADCAST_CHANNEL_ASK_ID", "-1005
 
 CHANNEL_INVITE_LINK = os.environ.get("CHANNEL_LINK", "https://t.me/MK_HACKERR586").strip()
 OWNER_CONTACT = os.environ.get("OWNER_LINK", "https://t.me/MK_HACKER586").strip()
-OWNER_TG_ID_LINK = f"tg://user?id={ADMIN_USER_ID}"
+BRAND_URL = os.environ.get("BRAND_URL", "https://t.me/MK_HACKER586").strip()
 BRAND_NAME = os.environ.get("BRAND_NAME", "😈☠️ 𝗠.𝗞 𝗛𝗔𝗖𝗞𝗘𝗥 ☠️😈").strip()
 BOT_NAME = os.environ.get("BOT_NAME", "😈😘么𝐌.𝐊 𝐇𝐀𝐂𝐊𝐄𝐑 𝐅𝐎𝐍𝐓'𝐒 𝐁𝐎𝐓么😘😈").strip()
 BOT_USERNAME = os.environ.get("BOT_USERNAME", "@MK_HACKER_FONTS_BOT").strip()
 BOT_START_URL = os.environ.get("BOT_START_URL", f"https://t.me/{BOT_USERNAME.lstrip('@')}?start=start").strip()
-USE_CUSTOM_EMOJI_TAGS = os.environ.get("USE_CUSTOM_EMOJI_TAGS", "1").strip() == "1"
+USE_CUSTOM_EMOJI_TAGS = os.environ.get("USE_CUSTOM_EMOJI_TAGS", "0").strip() == "1"
 
 # ==========================================
 # 🪄 CODEX PREMIUM EMOJI IDs
@@ -72,11 +72,6 @@ E_CLOCK = "5440621591387980068"
 E_HEART = "5337080053119336309"
 E_PLANE = "6276295766172502413"
 
-CIRCLED_NUMS = [
-    "➊", "➋", "➌", "➍", "➎", "➏", "➐", "➑", "➒", "➓",
-    "⓫", "⓬", "⓭", "⓮", "⓯", "⓰", "⓱", "⓲", "⓳", "⓴",
-]
-
 SERIF_MAP = {
     "A": "𝐀", "B": "𝐁", "C": "𝐂", "D": "𝐃", "E": "𝐄", "F": "𝐅", "G": "𝐆", "H": "𝐇", "I": "𝐈",
     "J": "𝐉", "K": "𝐊", "L": "𝐋", "M": "𝐌", "N": "𝐍", "O": "𝐎", "P": "𝐏", "Q": "𝐐", "R": "𝐑",
@@ -108,7 +103,7 @@ def h(text: str) -> str:
 
 
 def brand_text_html() -> str:
-    return f"<b>{h(BRAND_NAME)}</b>"
+    return f'<a href="{h(BRAND_URL)}"><b>{h(BRAND_NAME)}</b></a>'
 
 
 def make_btn(
@@ -1024,7 +1019,7 @@ def handle_callbacks(call):
         bot.answer_callback_query(call.id)
         prompt_msg = (
             f"{ce(E_SKULL, '🎮')} <b>𝐆𝐚𝐦𝐢𝐧𝐠 𝐏𝐫𝐨 𝐀𝐮𝐭𝐨-𝐃𝐞𝐜𝐨𝐫 𝐒𝐞𝐥𝐞𝐜𝐭𝐞𝐝!</b>\n\n"
-            f"✍️ <b>Please write your text in English</b> (name, clan, or tag). I will generate <b>20 different gaming styles</b> in one post."
+            f"✍️ <b>Please write your text in English</b> (name, clan, or tag). I will generate <b>20 different gaming styles</b> so you can copy each one separately."
         )
         send_html(chat_id, prompt_msg, reply_markup=return_menu_markup())
 
@@ -1033,7 +1028,7 @@ def handle_callbacks(call):
         bot.answer_callback_query(call.id)
         prompt_msg = (
             f"{ce(E_CROWN_TOP, '✨')} <b>𝐒𝐭𝐲𝐥𝐢𝐬𝐡 𝐀𝐮𝐭𝐨-𝐃𝐞𝐜𝐨𝐫 𝐒𝐞𝐥𝐞𝐜𝐭𝐞𝐝!</b>\n\n"
-            f"✍️ <b>Please write your text in English</b> (bio, title, or quote). I will generate <b>20 different stylish styles</b> in one post."
+            f"✍️ <b>Please write your text in English</b> (bio, title, or quote). I will generate <b>20 different stylish styles</b> so you can copy each one separately."
         )
         send_html(chat_id, prompt_msg, reply_markup=return_menu_markup())
 
@@ -1149,7 +1144,7 @@ def generate_font_text(message):
         save_font_bookmark(user_id, font_name, items[0])
         last_generated_font[user_id] = {"font_name": font_name, "converted_text": items[0]}
 
-        lines = "\n".join(f"{CIRCLED_NUMS[i]} ┊ <code>{h(val)}</code>" for i, val in enumerate(items))
+        lines = "\n".join(f"{i + 1:02d}. {h(val)}" for i, val in enumerate(items))
         msg_txt = (
             f"{ce(E_FIRE, '🔥')} <b>20 Styles — {h(font_name)}</b> {ce(E_FIRE, '🔥')}\n"
             f"<i>Tap any style below to copy individually:</i>\n\n"
