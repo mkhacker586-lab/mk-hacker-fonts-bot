@@ -37,8 +37,6 @@ BOT_NAME = os.environ.get("BOT_NAME", "😈😘么𝐌.𝐊 𝐇𝐀𝐂𝐊𝐄
 BOT_USERNAME = os.environ.get("BOT_USERNAME", "@MK_HACKER_FONTS_BOT").strip()
 BOT_START_URL = os.environ.get("BOT_START_URL", f"https://t.me/{BOT_USERNAME.lstrip('@')}?start=start").strip()
 
-SHOW_CHANNEL_BTN_ON_20X = False
-
 # ==========================================
 # 🪄 CODEX PREMIUM EMOJI IDs
 # ==========================================
@@ -91,6 +89,10 @@ def h(text: str) -> str:
     )
 
 
+def brand_link_html() -> str:
+    return f'<a href="{h(OWNER_CONTACT)}">{h(BRAND_NAME)}</a>'
+
+
 def make_btn(
     text: str,
     style: str = "primary",
@@ -123,22 +125,28 @@ def make_btn(
 
 def return_menu_markup() -> types.InlineKeyboardMarkup:
     kb = types.InlineKeyboardMarkup(row_width=1)
-    kb.add(make_btn("🔙 Return to Main Menu", style="danger", icon_id=E_CROSS_RED, callback_data="main_menu"))
+    kb.add(make_btn("𝐑𝐞𝐭𝐮𝐫𝐧 𝐭𝐨 𝐌𝐚𝐢𝐧 𝐌𝐞𝐧𝐮", style="danger", icon_id=E_CROSS_RED, callback_data="main_menu"))
+    return kb
+
+
+def post_channel_markup() -> types.InlineKeyboardMarkup:
+    kb = types.InlineKeyboardMarkup(row_width=1)
+    kb.add(make_btn("𝐌.𝐊 𝐎𝐅𝐅𝐈𝐂𝐈𝐀𝐋 𝐂𝐇𝐀𝐍𝐍𝐄𝐋", style="success", icon_id=E_MEGAPHONE, url=CHANNEL_INVITE_LINK))
     return kb
 
 
 def profile_menu_markup() -> types.InlineKeyboardMarkup:
     kb = types.InlineKeyboardMarkup(row_width=2)
     kb.add(
-        make_btn("💾 Saved Fonts", style="success", icon_id=E_BOOKMARK, callback_data="saved_fonts"),
-        make_btn("📜 History Logs", style="primary", icon_id=E_CLIPBOARD, callback_data="history_logs"),
+        make_btn("𝐒𝐚𝐯𝐞𝐝 𝐅𝐨𝐧𝐭𝐬", style="success", icon_id=E_BOOKMARK, callback_data="saved_fonts"),
+        make_btn("𝐇𝐢𝐬𝐭𝐨𝐫𝐲 𝐋𝐨𝐠𝐬", style="primary", icon_id=E_CLIPBOARD, callback_data="history_logs"),
     )
     kb.add(
-        make_btn("💬 CONTACT M.K OWNER", style="danger", icon_id=E_CROWN_VIP, url=OWNER_CONTACT),
-        make_btn("📢 M.K OFFICIAL CHANNEL", style="success", icon_id=E_MEGAPHONE, url=CHANNEL_INVITE_LINK),
+        make_btn("𝐂𝐎𝐍𝐓𝐀𝐂𝐓 𝐌.𝐊 𝐎𝐖𝐍𝐄𝐑", style="danger", icon_id=E_CROWN_VIP, url=OWNER_CONTACT),
+        make_btn("𝐌.𝐊 𝐎𝐅𝐅𝐈𝐂𝐈𝐀𝐋 𝐂𝐇𝐀𝐍𝐍𝐄𝐋", style="success", icon_id=E_MEGAPHONE, url=CHANNEL_INVITE_LINK),
     )
     kb.add(
-        make_btn("🔙 Return to Main Menu", style="danger", icon_id=E_CROSS_RED, callback_data="main_menu"),
+        make_btn("𝐑𝐞𝐭𝐮𝐫𝐧 𝐭𝐨 𝐌𝐚𝐢𝐧 𝐌𝐞𝐧𝐮", style="danger", icon_id=E_CROSS_RED, callback_data="main_menu"),
     )
     return kb
 
@@ -707,7 +715,7 @@ def send_data_to_log_channel(message, source_action: str, source_tag: str = "sta
             f'{ce(E_STAR_PURP, "⭐")} 𝐍𝐄𝐖 𝐔𝐒𝐄𝐑 𝐃𝐀𝐓𝐀 𝐂𝐀𝐏𝐓𝐔𝐑𝐄𝐃 {ce(E_STAR_PURP, "⭐")}\n'
             f"━━━━━━•❅•°•❈•°•❅•━━━━━━\n"
             f'{ce(E_BOT, "🤖")} 𝐁𝐨𝐭 𝐍𝐚𝐦𝐞: {h(BOT_NAME)}\n'
-            f'{ce(E_CROWN_TOP, "👑")} 𝐁𝐫𝐚𝐧𝐝: {h(BRAND_NAME)}\n'
+            f'{ce(E_CROWN_TOP, "👑")} 𝐁𝐫𝐚𝐧𝐝: {brand_link_html()}\n'
             f'{ce(E_LOCK, "🆔")} 𝐔𝐬𝐞𝐫 𝐈𝐃: <code>{user_id}</code>\n'
             f'{ce(E_PEOPLE, "🕵🏻‍♂️")} 𝐔𝐬𝐞𝐫𝐧𝐚𝐦𝐞: {h(username)}\n'
             f'{ce(E_STAR_PURP, "📛")} 𝐍𝐚𝐦𝐞: {h(full_name)}\n'
@@ -793,11 +801,12 @@ def _build_profile_text(user) -> str:
     hist_cnt = len(get_user_history(user_id))
     sub_ok = "Verified ✅" if verify_user_membership(user_id) else "Not Joined ❌"
     return (
-        f"{h(BRAND_NAME)}\n"
+        f"{brand_link_html()}\n"
         f"{ce(E_DIAMOND, '💎')} <b>𝐌𝐘 𝐏𝐑𝐎𝐅𝐈𝐋𝐄 — 𝐕𝐈𝐏 𝐃𝐀𝐒𝐇𝐁𝐎𝐀𝐑𝐃</b> {ce(E_DIAMOND, '💎')}\n"
         f"━━━━━━━━━━━━━━━━━━━━━━━━━━\n"
-        f"{ce(E_SPARKLES, '✨')} <b>Name:</b> {h(full_name)}\n"
-        f"{ce(E_PEOPLE, '👤')} <b>Username:</b> {h(username)}\n"
+        f"{ce(E_SPARKLES, '✨')} <b>Name:</b> {brand_link_html()}\n"
+        f"{ce(E_PEOPLE, '👤')} <b>Full Name:</b> {h(full_name)}\n"
+        f"{ce(E_PEOPLE, '🕵🏻‍♂️')} <b>Username:</b> {h(username)}\n"
         f"{ce(E_CLIPBOARD, '📋')} <b>User ID:</b> <code>{user_id}</code>\n"
         f"{ce(E_SHIELD, '🛡')} <b>Channel Status:</b> <b>{h(sub_ok)}</b>\n"
         f"{ce(E_CALENDAR, '🗓️')} <b>Joined:</b> <b>{h(joined_date)}</b>\n"
@@ -806,7 +815,7 @@ def _build_profile_text(user) -> str:
         f"{ce(E_CLIPBOARD, '📜')} <b>History Logs:</b> <code>{hist_cnt}</code>\n"
         f"{ce(E_CROWN_VIP, '👑')} <b>VIP Status:</b> <code>{h(status)}</code>\n"
         f"━━━━━━━━━━━━━━━━━━━━━━━━━━\n"
-        f"👇 <b>Choose an option below:</b>"
+        f"👇 <b>𝐂𝐡𝐨𝐨𝐬𝐞 𝐚𝐧 𝐨𝐩𝐭𝐢𝐨𝐧 𝐛𝐞𝐥𝐨𝐰:</b>"
     )
 
 
@@ -844,7 +853,7 @@ def set_hook_command(message):
         )
         bot.send_message(
             message.chat.id,
-            f'{ce(E_CHECK_OK, "✅")} <b>{h(BRAND_NAME)} Webhook Updated!</b>\n'
+            f'{ce(E_CHECK_OK, "✅")} <b>{brand_link_html()} Webhook Updated!</b>\n'
             f'<b>URL:</b> <code>{h(target_url)}</code>\n'
             f'<b>Result:</b> <code>{ok}</code>',
             parse_mode="HTML",
@@ -923,9 +932,9 @@ def channel_command(message):
     setup_bot_commands()
     send_data_to_log_channel(message, "Bot /channel Command", source_tag="interaction")
     markup = types.InlineKeyboardMarkup()
-    markup.add(make_btn("📢 𝐉𝐎𝐈𝐍 𝐌.𝐊 𝐎𝐅𝐅𝐈𝐂𝐈𝐀𝐋 𝐂𝐇𝐀𝐍𝐍𝐄𝐋", style="success", icon_id=E_MEGAPHONE, url=CHANNEL_INVITE_LINK))
+    markup.add(make_btn("𝐌.𝐊 𝐎𝐅𝐅𝐈𝐂𝐈𝐀𝐋 𝐂𝐇𝐀𝐍𝐍𝐄𝐋", style="success", icon_id=E_MEGAPHONE, url=CHANNEL_INVITE_LINK))
     text = (
-        f"{ce(E_MEGAPHONE, '📣')} <b>{h(BRAND_NAME)} Official Channel</b>\n\n"
+        f"{ce(E_MEGAPHONE, '📣')} <b>{brand_link_html()} Official Channel</b>\n\n"
         f"{ce(E_SPARKLES, '✨')} 𝐒𝐭𝐚𝐲 𝐂𝐨𝐧𝐧𝐞𝐜𝐭𝐞𝐝 • 𝐒𝐭𝐚𝐲 𝐔𝐩𝐝𝐚𝐭𝐞𝐝\n\n"
         f"{ce(E_FIRE, '🔥')} <b>Get the Latest Updates, New Bot Features, and Exclusive Releases.</b>"
     )
@@ -937,9 +946,9 @@ def contact_command(message):
     setup_bot_commands()
     send_data_to_log_channel(message, "Bot /contact Command", source_tag="interaction")
     markup = types.InlineKeyboardMarkup()
-    markup.add(make_btn("💬 𝐂𝐎𝐍𝐓𝐀𝐂𝐓 𝐌.𝐊 𝐎𝐖𝐍𝐄𝐑 👑", style="danger", icon_id=E_CROWN_VIP, url=OWNER_CONTACT))
+    markup.add(make_btn("𝐂𝐎𝐍𝐓𝐀𝐂𝐓 𝐌.𝐊 𝐎𝐖𝐍𝐄𝐑", style="danger", icon_id=E_CROWN_VIP, url=OWNER_CONTACT))
     text = (
-        f"{ce(E_CHAT, '💬')} <b>Contact {h(BRAND_NAME)} Owner</b>\n\n"
+        f"{ce(E_CHAT, '💬')} <b>Contact {brand_link_html()} Owner</b>\n\n"
         f"{ce(E_LIGHTNING, '⚡')} 𝐍𝐞𝐞𝐝 𝐇𝐞𝐥𝐩, 𝐂𝐮𝐬𝐭𝐨𝐦 𝐁𝐨𝐭𝐬, 𝐨𝐫 𝐒𝐮𝐩𝐩𝐨𝐫𝐭?"
     )
     bot.send_message(message.chat.id, text, reply_markup=markup, parse_mode="HTML")
@@ -981,7 +990,7 @@ def handle_callbacks(call):
         user_state[user_id] = {"state": "waiting_for_text", "selected_font": "gaming_decor"}
         bot.answer_callback_query(call.id)
         prompt_msg = (
-            f"{ce(E_SKULL, '🎮')} <b>Gaming Pro Auto-Decor Selected!</b>\n\n"
+            f"{ce(E_SKULL, '🎮')} <b>𝐆𝐚𝐦𝐢𝐧𝐠 𝐏𝐫𝐨 𝐀𝐮𝐭𝐨-𝐃𝐞𝐜𝐨𝐫 𝐒𝐞𝐥𝐞𝐜𝐭𝐞𝐝!</b>\n\n"
             f"✍️ <b>Please write your text in English</b> (name, clan, or tag). I will generate <b>20 different gaming styles</b> in one post."
         )
         bot.send_message(chat_id, prompt_msg, reply_markup=return_menu_markup(), parse_mode="HTML")
@@ -990,7 +999,7 @@ def handle_callbacks(call):
         user_state[user_id] = {"state": "waiting_for_text", "selected_font": "stylish_decor"}
         bot.answer_callback_query(call.id)
         prompt_msg = (
-            f"{ce(E_CROWN_TOP, '✨')} <b>Stylish Auto-Decor Selected!</b>\n\n"
+            f"{ce(E_CROWN_TOP, '✨')} <b>𝐒𝐭𝐲𝐥𝐢𝐬𝐡 𝐀𝐮𝐭𝐨-𝐃𝐞𝐜𝐨𝐫 𝐒𝐞𝐥𝐞𝐜𝐭𝐞𝐝!</b>\n\n"
             f"✍️ <b>Please write your text in English</b> (bio, title, or quote). I will generate <b>20 different stylish styles</b> in one post."
         )
         bot.send_message(chat_id, prompt_msg, reply_markup=return_menu_markup(), parse_mode="HTML")
@@ -999,9 +1008,9 @@ def handle_callbacks(call):
         bot.answer_callback_query(call.id)
         acc_text = _build_profile_text(call.from_user)
         try:
-            bot.edit_message_text(acc_text, chat_id, message_id, reply_markup=profile_menu_markup(), parse_mode="HTML")
+            bot.edit_message_text(acc_text, chat_id, message_id, reply_markup=profile_menu_markup(), parse_mode="HTML", disable_web_page_preview=True)
         except Exception:
-            bot.send_message(chat_id, acc_text, reply_markup=profile_menu_markup(), parse_mode="HTML")
+            bot.send_message(chat_id, acc_text, reply_markup=profile_menu_markup(), parse_mode="HTML", disable_web_page_preview=True)
 
     elif call.data == "saved_fonts":
         bot.answer_callback_query(call.id)
@@ -1036,7 +1045,7 @@ def handle_callbacks(call):
         user_state[user_id] = {"state": "waiting_for_text", "selected_font": call.data}
         bot.answer_callback_query(call.id)
         prompt_msg = (
-            f"{ce(E_SPARKLES, '✨')} <b>Selected Style:</b> {h(font_name)}\n\n"
+            f"{ce(E_SPARKLES, '✨')} <b>𝐒𝐞𝐥𝐞𝐜𝐭𝐞𝐝 𝐒𝐭𝐲𝐥𝐞:</b> {h(font_name)}\n\n"
             f"{ce(E_CHAT, '💬')} <b>Please enter your text in English here for instant conversion!</b>"
         )
         bot.send_message(chat_id, prompt_msg, reply_markup=return_menu_markup(), parse_mode="HTML")
@@ -1045,16 +1054,16 @@ def handle_callbacks(call):
 def show_main_menu(chat_id: int, user_name: str, message_id=None):
     markup = types.InlineKeyboardMarkup(row_width=2)
     markup.add(
-        make_btn("👤 My Profile", style="primary", icon_id=E_DIAMOND, callback_data="my_account"),
-        make_btn("💾 Saved Fonts", style="success", icon_id=E_BOOKMARK, callback_data="saved_fonts"),
+        make_btn("𝐌𝐲 𝐏𝐫𝐨𝐟𝐢𝐥𝐞", style="primary", icon_id=E_DIAMOND, callback_data="my_account"),
+        make_btn("𝐒𝐚𝐯𝐞𝐝 𝐅𝐨𝐧𝐭𝐬", style="success", icon_id=E_BOOKMARK, callback_data="saved_fonts"),
     )
     markup.add(
-        make_btn("📜 History Logs", style="primary", icon_id=E_CLIPBOARD, callback_data="history_logs"),
-        make_btn("💬 Contact Owner 👑", style="danger", icon_id=E_CROWN_VIP, url=OWNER_CONTACT),
+        make_btn("𝐇𝐢𝐬𝐭𝐨𝐫𝐲 𝐋𝐨𝐠𝐬", style="primary", icon_id=E_CLIPBOARD, callback_data="history_logs"),
+        make_btn("𝐂𝐨𝐧𝐭𝐚𝐜𝐭 𝐎𝐰𝐧𝐞𝐫 👑", style="danger", icon_id=E_CROWN_VIP, url=OWNER_CONTACT),
     )
     markup.add(
-        make_btn("🎮 𝐆𝐚𝐦𝐢𝐧𝐠 𝐏𝐫𝐨 𝐃𝐞𝐜𝐨𝐫", style="danger", icon_id=E_SKULL, callback_data="auto_gaming"),
-        make_btn("✨ 𝐒𝐭𝐲𝐥𝐢𝐬𝐡 𝐀𝐮𝐭𝐨 𝐃𝐞𝐜𝐨𝐫", style="success", icon_id=E_CROWN_TOP, callback_data="auto_stylish"),
+        make_btn("𝐆𝐚𝐦𝐢𝐧𝐠 𝐏𝐫𝐨 𝐃𝐞𝐜𝐨𝐫", style="danger", icon_id=E_SKULL, callback_data="auto_gaming"),
+        make_btn("𝐒𝐭𝐲𝐥𝐢𝐬𝐡 𝐀𝐮𝐭𝐨 𝐃𝐞𝐜𝐨𝐫", style="success", icon_id=E_CROWN_TOP, callback_data="auto_stylish"),
     )
 
     color_cycle = ["primary", "success", "danger"]
@@ -1065,7 +1074,7 @@ def show_main_menu(chat_id: int, user_name: str, message_id=None):
     markup.add(*font_buttons)
 
     menu_text = (
-        f"⚡ {h(BRAND_NAME)} ⚡\n"
+        f"⚡ {brand_link_html()} ⚡\n"
         f"👑 𝐕𝐈𝐏 𝐅𝐎𝐍𝐓 𝐆𝐄𝐍𝐄𝐑𝐀𝐓𝐎𝐑 𝐏𝐑𝐎 👑\n\n"
         f"👋 𝐖𝐞𝐥𝐜𝐨𝐦𝐞 𝐁𝐚𝐜𝐤, {h(user_name)}!\n"
         f"💎 𝐏𝐫𝐞𝐦𝐢𝐮𝐦 𝐅𝐨𝐧𝐭 𝐆𝐞𝐧𝐞𝐫𝐚𝐭𝐨𝐫 𝐈𝐬 𝐑𝐞𝐚𝐝𝐲.\n\n"
@@ -1075,11 +1084,11 @@ def show_main_menu(chat_id: int, user_name: str, message_id=None):
 
     if message_id:
         try:
-            bot.edit_message_text(menu_text, chat_id, message_id, reply_markup=markup, parse_mode="HTML")
+            bot.edit_message_text(menu_text, chat_id, message_id, reply_markup=markup, parse_mode="HTML", disable_web_page_preview=True)
             return
         except Exception:
             pass
-    bot.send_message(chat_id, menu_text, reply_markup=markup, parse_mode="HTML")
+    bot.send_message(chat_id, menu_text, reply_markup=markup, parse_mode="HTML", disable_web_page_preview=True)
 
 
 @bot.message_handler(
@@ -1093,11 +1102,7 @@ def generate_font_text(message):
     font_key = user_data["selected_font"]
     input_text = message.text
 
-    if SHOW_CHANNEL_BTN_ON_20X:
-        post_kb = types.InlineKeyboardMarkup(row_width=1)
-        post_kb.add(make_btn("📢 M.K OFFICIAL CHANNEL", style="success", icon_id=E_MEGAPHONE, url=CHANNEL_INVITE_LINK))
-    else:
-        post_kb = return_menu_markup()
+    post_kb = post_channel_markup()
 
     if font_key in ("gaming_decor", "stylish_decor"):
         if font_key == "gaming_decor":
@@ -1116,7 +1121,7 @@ def generate_font_text(message):
             f"{ce(E_FIRE, '🔥')} <b>20 Styles — {h(font_name)}</b> {ce(E_FIRE, '🔥')}\n"
             f"<i>Tap any style below to copy individually:</i>\n\n"
             f"{lines}\n\n"
-            f"{ce(E_CROWN_TOP, '👑')} <b>Branded By:</b> {h(BRAND_NAME)}"
+            f"{ce(E_CROWN_TOP, '👑')} <b>𝐁𝐫𝐚𝐧𝐝𝐞𝐝 𝐁𝐲:</b> {brand_link_html()}"
         )
         bot.send_message(message.chat.id, msg_txt, reply_markup=post_kb, parse_mode="HTML", disable_web_page_preview=True)
     else:
@@ -1127,9 +1132,9 @@ def generate_font_text(message):
         last_generated_font[user_id] = {"font_name": font_name, "converted_text": converted_text}
 
         response = (
-            f"{ce(E_FIRE, '🔥')} <b>Generated with</b> {h(font_name)} {ce(E_FIRE, '🔥')}\n\n"
+            f"{ce(E_FIRE, '🔥')} <b>𝐆𝐞𝐧𝐞𝐫𝐚𝐭𝐞𝐝 𝐰𝐢𝐭𝐡</b> {h(font_name)} {ce(E_FIRE, '🔥')}\n\n"
             f"<code>{h(converted_text)}</code>\n\n"
-            f"{ce(E_CROWN_TOP, '👑')} <b>Branded By:</b> {h(BRAND_NAME)}"
+            f"{ce(E_CROWN_TOP, '👑')} <b>𝐁𝐫𝐚𝐧𝐝𝐞𝐝 𝐁𝐲:</b> {brand_link_html()}"
         )
         bot.send_message(message.chat.id, response, reply_markup=post_kb, parse_mode="HTML", disable_web_page_preview=True)
 
@@ -1164,7 +1169,7 @@ def _build_bcast_report(channel_title: str, res: dict) -> str:
     failed_total = int(res.get("failed", 0)) + int(res.get("newly_blocked", 0))
     return (
         f'{ce(E_CROWN_TOP, "👑")} {h(BOT_NAME)} {ce(E_CROWN_TOP, "👑")}\n\n'
-        f'{ce(E_CHECK_OK, "✅")} <b>{h(BRAND_NAME)} Auto-Broadcast Delivered!</b>\n'
+        f'{ce(E_CHECK_OK, "✅")} <b>{brand_link_html()} Auto-Broadcast Delivered!</b>\n'
         f'{ce(E_MEGAPHONE, "📢")} <b>Channel:</b> {h(channel_title)}\n'
         f'{ce(E_PEOPLE, "👥")} <b>Total Saved Users:</b> <code>{res["total_saved"]}</code>\n'
         f'{ce(E_PLANE, "📨")} <b>Delivered:</b> <code>{res["delivered"]}</code>\n'
@@ -1206,7 +1211,7 @@ def broadcast_posts(message):
             bot.send_message(
                 ADMIN_USER_ID,
                 f'{ce(E_CROWN_TOP, "👑")} {h(BOT_NAME)} {ce(E_CROWN_TOP, "👑")}\n\n'
-                f'{ce(E_BELL, "🔔")} <b>{h(BRAND_NAME)} Broadcast 3 Pending Draft</b> (<code>{draft_id}</code>)\n'
+                f'{ce(E_BELL, "🔔")} <b>{brand_link_html()} Broadcast 3 Pending Draft</b> (<code>{draft_id}</code>)\n'
                 f'{ce(E_MEGAPHONE, "📢")} <b>Channel:</b> {h(title)}\n\n'
                 f'Reply mein buttons bhejein:\n<code>Btn1: Channel | {h(CHANNEL_INVITE_LINK)} | green\nBtn2: Owner | {h(OWNER_CONTACT)} | red</code>',
                 reply_markup=kb,
