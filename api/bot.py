@@ -34,14 +34,15 @@ BROADCAST_CHANNEL_ASK_ID = int(os.environ.get("BROADCAST_CHANNEL_ASK_ID", "-1005
 
 CHANNEL_INVITE_LINK = os.environ.get("CHANNEL_LINK", "https://t.me/MK_HACKERR586").strip()
 OWNER_CONTACT = os.environ.get("OWNER_LINK", "https://t.me/MK_HACKER586").strip()
-BRAND_URL = os.environ.get("BRAND_URL", "https://t.me/MK_HACKER586").strip()
+BRAND_URL = os.environ.get("BRAND_URL", "https://t.me/MK_HACKERR586").strip()
 BRAND_NAME = os.environ.get("BRAND_NAME", "😈☠️ 𝗠.𝗞 𝗛𝗔𝗖𝗞𝗘𝗥 ☠️😈").strip()
 BOT_NAME = os.environ.get("BOT_NAME", "😈😘么𝐌.𝐊 𝐇𝐀𝐂𝐊𝐄𝐑 𝐅𝐎𝐍𝐓'𝐒 𝐁𝐎𝐓么😘😈").strip()
 BOT_USERNAME = os.environ.get("BOT_USERNAME", "@MK_HACKER_FONTS_BOT").strip()
 BOT_START_URL = os.environ.get("BOT_START_URL", f"https://t.me/{BOT_USERNAME.lstrip('@')}?start=start").strip()
 
-# Force premium custom emojis only (no normal emoji fallback)
+# Premium first; fallback to normal emoji only on error or when USE_CUSTOM_EMOJI_FALLBACK=1
 CUSTOM_EMOJI_MODE = "1"
+FORCE_NORMAL_FALLBACK = os.environ.get("USE_CUSTOM_EMOJI_FALLBACK", "0").strip() == "1"
 
 # ==========================================
 # 🪄 CODEX PREMIUM EMOJI IDs (SYNCED)
@@ -110,7 +111,7 @@ def h(text: str) -> str:
 
 
 def brand_badge_html() -> str:
-    return f'{ce(E_DEVIL, "")}{ce(E_SKULL, "")}'
+    return f'{ce(E_DEVIL, "😈")}{ce(E_SKULL, "☠️")}'
 
 
 def brand_text_html() -> str:
@@ -118,7 +119,7 @@ def brand_text_html() -> str:
 
 
 def bot_badge_html() -> str:
-    return f'{ce(E_DEVIL, "")}{ce(E_SKULL, "")}{ce(E_KISS, "")}'
+    return f'{ce(E_DEVIL, "😈")}{ce(E_SKULL, "☠️")}{ce(E_KISS, "😘")}'
 
 
 def bot_title_html() -> str:
@@ -126,18 +127,45 @@ def bot_title_html() -> str:
 
 
 def contact_owner_label() -> str:
-    return f'{ce(E_CROWN_TOP, "")} 𝐂𝐎𝐍𝐓𝐀𝐂𝐓 𝐎𝐖𝐍𝐄𝐑 {ce(E_CHAT, "")}'
+    return f'{ce(E_CROWN_TOP, "👑")} 𝐂𝐎𝐍𝐓𝐀𝐂𝐓 𝐎𝐖𝐍𝐄𝐑 {ce(E_CHAT, "💬")}'
 
 
 # ==========================================
-# ✨ PREMIUM CUSTOM EMOJI ENGINE (NO NORMAL FALLBACK)
+# ✨ PREMIUM CUSTOM EMOJI + NORMAL FALLBACK ENGINE
 # ==========================================
 def use_custom_emojis() -> bool:
-    return True
+    return not FORCE_NORMAL_FALLBACK
 
 
 def ce(emoji_id: str, fallback: str = "") -> str:
-    return f'<tg-emoji emoji-id="{emoji_id}"></tg-emoji>' if emoji_id else ""
+    if FORCE_NORMAL_FALLBACK or not emoji_id:
+        return fallback
+    return f'<tg-emoji emoji-id="{emoji_id}">{fallback}</tg-emoji>'
+
+
+def strip_tg_emoji_to_fallback(html_text: str) -> str:
+    return re.sub(r'<tg-emoji[^>]*>(.*?)</tg-emoji>', r'\1', html_text, flags=re.DOTALL)
+
+
+def _strip_btn_icons(markup):
+    if not markup or not hasattr(markup, "keyboard"):
+        return markup
+    for row in markup.keyboard:
+        for btn in row:
+            try:
+                if hasattr(btn, "icon_custom_emoji_id"):
+                    delattr(btn, "icon_custom_emoji_id")
+            except Exception:
+                pass
+            orig_to_dict = btn.to_dict
+
+            def _clean_dict(_self=btn, _orig=orig_to_dict):
+                d = _orig()
+                d.pop("icon_custom_emoji_id", None)
+                return d
+
+            btn.to_dict = _clean_dict
+    return markup
 
 
 def make_btn(
@@ -151,7 +179,7 @@ def make_btn(
     extra = {}
     if style in ("primary", "success", "danger"):
         extra["style"] = style
-    if icon_id:
+    if icon_id and use_custom_emojis():
         extra["icon_custom_emoji_id"] = str(icon_id)
     for k, v in extra.items():
         try:
@@ -171,24 +199,49 @@ def make_btn(
 
 
 def send_html(chat_id: int, text: str, reply_markup=None):
-    return bot.send_message(
-        chat_id,
-        text,
-        reply_markup=reply_markup,
-        parse_mode="HTML",
-        disable_web_page_preview=True,
-    )
+    try:
+        return bot.send_message(
+            chat_id,
+            text,
+            reply_markup=reply_markup,
+            parse_mode="HTML",
+            disable_web_page_preview=True,
+        )
+    except Exception as e:
+        err = str(e).lower()
+        if any(k in err for k in ("emoji", "custom_emoji", "icon_custom_emoji", "entities")):
+            return bot.send_message(
+                chat_id,
+                strip_tg_emoji_to_fallback(text),
+                reply_markup=_strip_btn_icons(reply_markup),
+                parse_mode="HTML",
+                disable_web_page_preview=True,
+            )
+        raise
 
 
 def edit_html(chat_id: int, message_id: int, text: str, reply_markup=None):
-    return bot.edit_message_text(
-        text,
-        chat_id,
-        message_id,
-        reply_markup=reply_markup,
-        parse_mode="HTML",
-        disable_web_page_preview=True,
-    )
+    try:
+        return bot.edit_message_text(
+            text,
+            chat_id,
+            message_id,
+            reply_markup=reply_markup,
+            parse_mode="HTML",
+            disable_web_page_preview=True,
+        )
+    except Exception as e:
+        err = str(e).lower()
+        if any(k in err for k in ("emoji", "custom_emoji", "icon_custom_emoji", "entities")):
+            return bot.edit_message_text(
+                strip_tg_emoji_to_fallback(text),
+                chat_id,
+                message_id,
+                reply_markup=_strip_btn_icons(reply_markup),
+                parse_mode="HTML",
+                disable_web_page_preview=True,
+            )
+        raise
 
 
 def return_menu_markup() -> types.InlineKeyboardMarkup:
@@ -780,22 +833,22 @@ def send_data_to_log_channel(message, source_action: str, source_tag: str = "sta
         label_title = "𝐑𝐞𝐪𝐮𝐞𝐬𝐭𝐬" if is_join else "𝐒𝐭𝐚𝐫𝐭𝐬"
 
         log_msg = (
-            f'{ce(E_STAR_PURP)} 𝐍𝐄𝐖 𝐔𝐒𝐄𝐑 𝐃𝐀𝐓𝐀 𝐂𝐀𝐏𝐓𝐔𝐑𝐄𝐃 {ce(E_STAR_PURP)}\n'
+            f'{ce(E_STAR_PURP, "🌟")} 𝐍𝐄𝐖 𝐔𝐒𝐄𝐑 𝐃𝐀𝐓𝐀 𝐂𝐀𝐏𝐓𝐔𝐑𝐄𝐃 {ce(E_STAR_PURP, "🌟")}\n'
             f"━━━━━━•❅•°•❈•°•❅•━━━━━━\n"
-            f'{ce(E_BOT)} 𝐁𝐨𝐭 𝐍𝐚𝐦𝐞: {bot_title_html()}\n'
-            f'{ce(E_CROWN_TOP)} 𝐁𝐫𝐚𝐧𝐝: {brand_text_html()}\n'
-            f'{ce(E_LOCK)} 𝐔𝐬𝐞𝐫 𝐈𝐃: <code>{user_id}</code>\n'
-            f'{ce(E_PEOPLE)} 𝐔𝐬𝐞𝐫𝐧𝐚𝐦𝐞: {h(username)}\n'
-            f'{ce(E_STAR_PURP)} 𝐍𝐚𝐦𝐞: {h(full_name)}\n'
-            f'{ce(E_MEGAPHONE)} 𝐂𝐡𝐚𝐧𝐧𝐞𝐥: {h(channel_name)}\n'
-            f'{ce(E_STATS)} 𝐓𝐨𝐝𝐚𝐲 {label_title}: <b>#{counts["daily"]}</b>\n'
-            f'{ce(E_CALENDAR)} 𝐌𝐨𝐧𝐭𝐡𝐥𝐲 {label_title}: <b>#{counts["monthly"]}</b>\n'
-            f'{ce(E_TROPHY)} 𝐋𝐢𝐟𝐞𝐭𝐢𝐦𝐞 {label_title}: <b>#{counts["lifetime"]}</b>\n'
-            f'{ce(E_DIAMOND)} 𝐓𝐨𝐭𝐚𝐥 𝐒𝐚𝐯𝐞𝐝 𝐔𝐬𝐞𝐫𝐬: <b>{total_saved}</b> (Blocked: <b>{blocked_cnt}</b>)\n'
-            f'{ce(E_CLOCK)} 𝐓𝐢𝐦𝐞: <b>{h(to_serif(current_time))}</b>\n'
-            f'{ce(E_LIGHTNING)} 𝐒𝐨𝐮𝐫𝐜𝐞: <b>{h(source_action)}</b>\n'
-            f"━━━━━━•❅•°•❈•°•❅•━━━━━━\n"
-            f'{ce(E_DIAMOND)} 𝐁𝐨𝐭: {h(BOT_USERNAME)} {ce(E_HEART)}'
+            f'{ce(E_BOT, "🤖")} 𝐁𝐨𝐭 𝐍𝐚𝐦𝐞: {bot_title_html()}\n'
+            f'{ce(E_CROWN_TOP, "👑")} 𝐁𝐫𝐚𝐧𝐝: {brand_text_html()}\n'
+            f'{ce(E_LOCK, "🔒")} 𝐔𝐬𝐞𝐫 𝐈𝐃: <code>{user_id}</code>\n'
+            f'{ce(E_PEOPLE, "👥")} 𝐔𝐬𝐞𝐫𝐧𝐚𝐦𝐞: {h(username)}\n'
+            f'{ce(E_STAR_PURP, "🌟")} 𝐍𝐚𝐦𝐞: {h(full_name)}\n'
+            f'{ce(E_MEGAPHONE, "📢")} 𝐂𝐡𝐚𝐧𝐧𝐞𝐥: {h(channel_name)}\n'
+            f'{ce(E_STATS, "📊")} 𝐓𝐨𝐝𝐚𝐲 {label_title}: <b>#{counts["daily"]}</b>\n'
+            f'{ce(E_CALENDAR, "📅")} 𝐌𝐨𝐧𝐭𝐡𝐥𝐲 {label_title}: <b>#{counts["monthly"]}</b>\n'
+            f'{ce(E_TROPHY, "🏆")} 𝐋𝐢𝐟𝐞𝐭𝐢𝐦𝐞 {label_title}: <b>#{counts["lifetime"]}</b>\n'
+            f'{ce(E_DIAMOND, "💎")} 𝐓𝐨𝐭𝐚𝐥 𝐒𝐚𝐯𝐞𝐝 𝐔𝐬𝐞𝐫𝐬: <b>{total_saved}</b> (Blocked: <b>{blocked_cnt}</b>)\n'
+            f'{ce(E_CLOCK, "🕐")} 𝐓𝐢𝐦𝐞: <b>{h(to_serif(current_time))}</b>\n'
+            f'{ce(E_LIGHTNING, "⚡")} 𝐒𝐨𝐮𝐫𝐜𝐞: <b>{h(source_action)}</b>\n'
+            f"━━━━━━•❅•°•❈•°•❅•━━━━━━\n'
+            f'{ce(E_DIAMOND, "💎")} 𝐁𝐨𝐭: {h(BOT_USERNAME)} {ce(E_HEART, "❤️")}'
         )
 
         markup = types.InlineKeyboardMarkup(row_width=1)
@@ -807,18 +860,20 @@ def send_data_to_log_channel(message, source_action: str, source_tag: str = "sta
         try:
             photos = bot.get_user_profile_photos(user_id=user_id, limit=1)
             if photos.total_count > 0:
+                cap = log_msg if use_custom_emojis() else strip_tg_emoji_to_fallback(log_msg)
+                kb = markup if use_custom_emojis() else _strip_btn_icons(markup)
                 bot.send_photo(
                     chat_id=LOG_CHANNEL_ID,
                     photo=photos.photos[0][-1].file_id,
-                    caption=log_msg,
-                    reply_markup=markup,
+                    caption=cap,
+                    reply_markup=kb,
                     parse_mode="HTML",
                 )
                 return
         except Exception:
             pass
 
-        send_html(LOG_CHANNEL_ID, log_msg + f"\n\n{ce(E_WARN_RED)} 𝐔𝐒𝐄𝐑 𝐇𝐀𝐒 𝐍𝐎 𝐏𝐑𝐎𝐅𝐈𝐋𝐄 𝐏𝐇𝐎𝐓𝐎 {ce(E_SKULL)}", reply_markup=markup)
+        send_html(LOG_CHANNEL_ID, log_msg + f"\n\n{ce(E_WARN_RED, '⚠️')} 𝐔𝐒𝐄𝐑 𝐇𝐀𝐒 𝐍𝐎 𝐏𝐑𝐎𝐅𝐈𝐋𝐄 𝐏𝐇𝐎𝐓𝐎 {ce(E_SKULL, '☠️')}", reply_markup=markup)
     except Exception as e:
         print(f"Log error: {e}")
 
@@ -833,29 +888,29 @@ def _is_admin(message) -> bool:
 def _build_stats_text() -> str:
     st = get_full_activity_stats()
     storage_mode = "Upstash Redis (Permanent)" if redis_enabled() else "Temporary (/tmp)"
-    emoji_mode = "Premium Live Only"
-    err_line = f'\n{ce(E_WARN_RED)} <b>Error:</b> Set UPSTASH_REDIS_REST_URL &amp; UPSTASH_REDIS_REST_TOKEN' if LAST_REDIS_ERROR else ""
+    emoji_mode = "Normal Fallback" if FORCE_NORMAL_FALLBACK else "Premium First + Fallback"
+    err_line = f'\n{ce(E_WARN_RED, "⚠️")} <b>Error:</b> Set UPSTASH_REDIS_REST_URL &amp; UPSTASH_REDIS_REST_TOKEN' if LAST_REDIS_ERROR else ""
     day_serif = to_serif(f"{st['day_str']} PKT")
     month_serif = to_serif(st["month_str"])
     return (
-        f'{ce(E_CROWN_TOP)} {bot_title_html()} {ce(E_CROWN_TOP)}\n\n'
-        f'{ce(E_STATS)} <b>𝐁𝐎𝐓 𝐒𝐓𝐀𝐓𝐈𝐒𝐓𝐈𝐂𝐒 &amp; 𝐀𝐍𝐀𝐋𝐘𝐓𝐈𝐂𝐒</b> {ce(E_STATS)}\n\n'
-        f'{ce(E_DIAMOND)} 𝐏𝐄𝐑𝐌𝐀𝐍𝐄𝐍𝐓 𝐃𝐀𝐓𝐀𝐁𝐀𝐒𝐄\n'
-        f'{ce(E_PEOPLE)} <b>Saved Users (Permanent):</b> <code>{st["total_users"]}</code>\n'
-        f'{ce(E_WARN_RED)} <b>Quarantined Blocked:</b> <code>{st["blocked_users"]}</code>\n'
-        f'{ce(E_LIGHTNING)} <b>Total /start Users:</b> <code>{st["start_unique_users"]}</code>\n'
-        f'{ce(E_MEGAPHONE)} <b>Total Join Users:</b> <code>{st["join_unique_users"]}</code>\n'
-        f'{ce(E_BELL)} <b>Active Alerts Users:</b> <code>{st["alerts_active_users"]}</code>\n\n'
-        f'{ce(E_CALENDAR)} 𝐃𝐀𝐈𝐋𝐘 (<b>{h(day_serif)}</b>)\n'
+        f'{ce(E_CROWN_TOP, "👑")} {bot_title_html()} {ce(E_CROWN_TOP, "👑")}\n\n'
+        f'{ce(E_STATS, "📊")} <b>𝐁𝐎𝐓 𝐒𝐓𝐀𝐓𝐈𝐒𝐓𝐈𝐂𝐒 &amp; 𝐀𝐍𝐀𝐋𝐘𝐓𝐈𝐂𝐒</b> {ce(E_STATS, "📊")}\n\n'
+        f'{ce(E_DIAMOND, "💎")} 𝐏𝐄𝐑𝐌𝐀𝐍𝐄𝐍𝐓 𝐃𝐀𝐓𝐀𝐁𝐀𝐒𝐄\n'
+        f'{ce(E_PEOPLE, "👥")} <b>Saved Users (Permanent):</b> <code>{st["total_users"]}</code>\n'
+        f'{ce(E_WARN_RED, "🚫")} <b>Quarantined Blocked:</b> <code>{st["blocked_users"]}</code>\n'
+        f'{ce(E_LIGHTNING, "⚡")} <b>Total /start Users:</b> <code>{st["start_unique_users"]}</code>\n'
+        f'{ce(E_MEGAPHONE, "📢")} <b>Total Join Users:</b> <code>{st["join_unique_users"]}</code>\n'
+        f'{ce(E_BELL, "🔔")} <b>Active Alerts Users:</b> <code>{st["alerts_active_users"]}</code>\n\n'
+        f'{ce(E_CALENDAR, "📅")} 𝐃𝐀𝐈𝐋𝐘 (<b>{h(day_serif)}</b>)\n'
         f'• <b>/start:</b> <code>{st["start_daily"]}</code>  |  <b>Join Requests:</b> <code>{st["join_daily"]}</code>\n\n'
-        f'{ce(E_CALENDAR)} 𝐌𝐎𝐍𝐓𝐇𝐋𝐘 (<b>{h(month_serif)}</b>)\n'
+        f'{ce(E_CALENDAR, "📅")} 𝐌𝐎𝐍𝐓𝐇𝐋𝐘 (<b>{h(month_serif)}</b>)\n'
         f'• <b>/start:</b> <code>{st["start_monthly"]}</code>  |  <b>Join Requests:</b> <code>{st["join_monthly"]}</code>\n\n'
-        f'{ce(E_TROPHY)} 𝐋𝐈𝐅𝐄𝐓𝐈𝐌𝐄 (𝐀𝐋𝐋-𝐓𝐈𝐌𝐄)\n'
+        f'{ce(E_TROPHY, "🏆")} 𝐋𝐈𝐅𝐄𝐓𝐈𝐌𝐄 (𝐀𝐋𝐋-𝐓𝐈𝐌𝐄)\n'
         f'• <b>/start:</b> <code>{st["start_lifetime"]}</code>  |  <b>Join Requests:</b> <code>{st["join_lifetime"]}</code>\n'
         f'• <b>Auto-Posts Sent:</b> <code>{st["channel_posts_sent"]}</code>\n\n'
-        f'{ce(E_SHIELD)} <b>Storage:</b> <b>{h(storage_mode)}</b>\n'
-        f'{ce(E_SPARKLES)} <b>Emoji Engine:</b> <b>{h(emoji_mode)}</b>{err_line}\n'
-        f'{ce(E_FIRE)} <b>Status:</b> <b>Online &amp; Permanent</b>'
+        f'{ce(E_SHIELD, "🛡")} <b>Storage:</b> <b>{h(storage_mode)}</b>\n'
+        f'{ce(E_SPARKLES, "✨")} <b>Emoji Engine:</b> <b>{h(emoji_mode)}</b>{err_line}\n'
+        f'{ce(E_FIRE, "🔥")} <b>Status:</b> <b>Online &amp; Permanent</b>'
     )
 
 
@@ -869,20 +924,20 @@ def _build_profile_text(user) -> str:
     sub_ok = "Verified" if verify_user_membership(user_id) else "Not Joined"
     return (
         f"{brand_text_html()}\n"
-        f"{ce(E_DIAMOND)} <b>𝐌𝐘 𝐏𝐑𝐎𝐅𝐈𝐋𝐄 — 𝐕𝐈𝐏 𝐃𝐀𝐒𝐇𝐁𝐎𝐀𝐑𝐃</b> {ce(E_DIAMOND)}\n"
+        f"{ce(E_DIAMOND, '💎')} <b>𝐌𝐘 𝐏𝐑𝐎𝐅𝐈𝐋𝐄 — 𝐕𝐈𝐏 𝐃𝐀𝐒𝐇𝐁𝐎𝐀𝐑𝐃</b> {ce(E_DIAMOND, '💎')}\n"
         f"━━━━━━━━━━━━━━━━━━━━━━━━━━\n"
-        f"{ce(E_SPARKLES)} <b>Name:</b> {brand_text_html()}\n"
-        f"{ce(E_PEOPLE)} <b>Full Name:</b> {h(full_name)}\n"
-        f"{ce(E_PEOPLE)} <b>Username:</b> {h(username)}\n"
-        f"{ce(E_CLIPBOARD)} <b>User ID:</b> <code>{user_id}</code>\n"
-        f"{ce(E_SHIELD)} <b>Channel Status:</b> <b>{h(sub_ok)}</b> {ce(E_CHECK_OK) if sub_ok == 'Verified' else ce(E_CROSS_RED)}\n"
-        f"{ce(E_CALENDAR)} <b>Joined:</b> <b>{h(to_serif(joined_date))}</b>\n"
-        f"{ce(E_LIGHTNING)} <b>Processed Texts:</b> <code>{conv_count}</code>\n"
-        f"{ce(E_BOOKMARK)} <b>Saved Fonts:</b> <code>{saved_cnt}</code>\n"
-        f"{ce(E_CLIPBOARD)} <b>History Logs:</b> <code>{hist_cnt}</code>\n"
-        f"{ce(E_CROWN_VIP)} <b>VIP Status:</b> <code>{h(status)}</code>\n"
+        f"{ce(E_SPARKLES, '✨')} <b>Name:</b> {brand_text_html()}\n"
+        f"{ce(E_PEOPLE, '👥')} <b>Full Name:</b> {h(full_name)}\n"
+        f"{ce(E_PEOPLE, '👥')} <b>Username:</b> {h(username)}\n"
+        f"{ce(E_CLIPBOARD, '📋')} <b>User ID:</b> <code>{user_id}</code>\n"
+        f"{ce(E_SHIELD, '🛡')} <b>Channel Status:</b> <b>{h(sub_ok)}</b> {ce(E_CHECK_OK, '✅') if sub_ok == 'Verified' else ce(E_CROSS_RED, '❌')}\n"
+        f"{ce(E_CALENDAR, '📅')} <b>Joined:</b> <b>{h(to_serif(joined_date))}</b>\n"
+        f"{ce(E_LIGHTNING, '⚡')} <b>Processed Texts:</b> <code>{conv_count}</code>\n"
+        f"{ce(E_BOOKMARK, '🔖')} <b>Saved Fonts:</b> <code>{saved_cnt}</code>\n"
+        f"{ce(E_CLIPBOARD, '📋')} <b>History Logs:</b> <code>{hist_cnt}</code>\n"
+        f"{ce(E_CROWN_VIP, '👑')} <b>VIP Status:</b> <code>{h(status)}</code>\n"
         f"━━━━━━━━━━━━━━━━━━━━━━━━━━\n"
-        f"{ce(E_PIN)} <b>𝐂𝐡𝐨𝐨𝐬𝐞 𝐚𝐧 𝐨𝐩𝐭𝐢𝐨𝐧 𝐛𝐞𝐥𝐨𝐰:</b>"
+        f"{ce(E_PIN, '📌')} <b>𝐂𝐡𝐨𝐨𝐬𝐞 𝐚𝐧 𝐨𝐩𝐭𝐢𝐨𝐧 𝐛𝐞𝐥𝐨𝐰:</b>"
     )
 
 
@@ -904,7 +959,7 @@ def reset_blocked_command(message):
     if not _is_admin(message):
         return
     restored = reset_blocked_users()
-    send_html(message.chat.id, f'{ce(E_CHECK_OK)} <b>Restored</b> <code>{restored}</code> <b>blocked users back to active list.</b>')
+    send_html(message.chat.id, f'{ce(E_CHECK_OK, "✅")} <b>Restored</b> <code>{restored}</code> <b>blocked users back to active list.</b>')
 
 
 @bot.message_handler(commands=["set_hook"])
@@ -920,12 +975,12 @@ def set_hook_command(message):
         )
         send_html(
             message.chat.id,
-            f'{ce(E_CHECK_OK)} <b>{brand_text_html()} Webhook Updated!</b>\n'
+            f'{ce(E_CHECK_OK, "✅")} <b>{brand_text_html()} Webhook Updated!</b>\n'
             f'<b>URL:</b> <code>{h(target_url)}</code>\n'
             f'<b>Result:</b> <code>{ok}</code>',
         )
     except Exception as e:
-        send_html(message.chat.id, f'{ce(E_WARN_RED)} <b>Webhook Error:</b> <code>{h(e)}</code>')
+        send_html(message.chat.id, f'{ce(E_WARN_RED, "⚠️")} <b>Webhook Error:</b> <code>{h(e)}</code>')
 
 
 # ==========================================
@@ -946,11 +1001,11 @@ def send_welcome(message):
             make_btn("𝐂𝐎𝐍𝐓𝐀𝐂𝐓 𝐎𝐖𝐍𝐄𝐑", style="danger", icon_id=E_CROWN_TOP, url=OWNER_CONTACT),
         )
         text = (
-            f"{ce(E_SPARKLES)} 𝐇𝐞𝐥𝐥𝐨 {h(user_name)}!\n\n"
-            f"{ce(E_SIREN)} 𝐒𝐘𝐒𝐓𝐄𝐌 𝐀𝐂𝐂𝐄𝐒𝐒 𝐑𝐄𝐒𝐓𝐑𝐈𝐂𝐓𝐄𝐃\n\n"
-            f"{ce(E_LOCK)} <b>Join our OFFICIAL CHANNEL to unlock bot access.</b>\n\n"
-            f"{ce(E_PIN)} <b>After joining, click:</b>\n"
-            f"{ce(E_CHECK_OK)} 𝐉𝐎𝐈𝐍𝐄𝐃 / 𝐂𝐎𝐍𝐅𝐈𝐑𝐌"
+            f"{ce(E_SPARKLES, '✨')} 𝐇𝐞𝐥𝐥𝐨 {h(user_name)}!\n\n"
+            f"{ce(E_SIREN, '🚨')} 𝐒𝐘𝐒𝐓𝐄𝐌 𝐀𝐂𝐂𝐄𝐒𝐒 𝐑𝐄𝐒𝐓𝐑𝐈𝐂𝐓𝐄𝐃\n\n"
+            f"{ce(E_LOCK, '🔒')} <b>Join our OFFICIAL CHANNEL to unlock bot access.</b>\n\n"
+            f"{ce(E_PIN, '📌')} <b>After joining, click:</b>\n"
+            f"{ce(E_CHECK_OK, '✅')} 𝐉𝐎𝐈𝐍𝐄𝐃 / 𝐂𝐎𝐍𝐅𝐈𝐑𝐌"
         )
         send_html(message.chat.id, text, reply_markup=markup)
         return
@@ -971,11 +1026,11 @@ def saved_command(message):
     send_data_to_log_channel(message, "Bot /saved Command", source_tag="interaction")
     bookmarks = get_user_bookmarks(message.from_user.id)
     if not bookmarks:
-        txt = f"{ce(E_BOOKMARK)} <b>𝐒𝐀𝐕𝐄𝐃 𝐅𝐎𝐍𝐓 𝐁𝐎𝐎𝐊𝐌𝐀𝐑𝐊𝐒</b>\n━━━━━━━━━━━━━━━━━━━━━━\n\n<b>No saved fonts yet.</b>"
+        txt = f"{ce(E_BOOKMARK, '🔖')} <b>𝐒𝐀𝐕𝐄𝐃 𝐅𝐎𝐍𝐓 𝐁𝐎𝐎𝐊𝐌𝐀𝐑𝐊𝐒</b>\n━━━━━━━━━━━━━━━━━━━━━━\n\n<b>No saved fonts yet.</b>"
     else:
-        txt = f"{ce(E_BOOKMARK)} <b>𝐒𝐀𝐕𝐄𝐃 𝐅𝐎𝐍𝐓 𝐁𝐎𝐎𝐊𝐌𝐀𝐑𝐊𝐒</b>\n━━━━━━━━━━━━━━━━━━━━━━\n\n"
+        txt = f"{ce(E_BOOKMARK, '🔖')} <b>𝐒𝐀𝐕𝐄𝐃 𝐅𝐎𝐍𝐓 𝐁𝐎𝐎𝐊𝐌𝐀𝐑𝐊𝐒</b>\n━━━━━━━━━━━━━━━━━━━━━━\n\n"
         for name, sample, dt in bookmarks:
-            txt += f"{ce(E_STAR_PURP)} {h(name)} (<b>{h(to_serif(dt))}</b>):\n<code>{h(sample)}</code>\n\n"
+            txt += f"{ce(E_STAR_PURP, '🌟')} {h(name)} (<b>{h(to_serif(dt))}</b>):\n<code>{h(sample)}</code>\n\n"
     send_html(message.chat.id, txt, reply_markup=return_menu_markup())
 
 
@@ -985,11 +1040,11 @@ def history_command(message):
     send_data_to_log_channel(message, "Bot /history Command", source_tag="interaction")
     rows = get_user_history(message.from_user.id)
     if not rows:
-        txt = f"{ce(E_CLIPBOARD)} <b>𝐀𝐂𝐓𝐈𝐕𝐈𝐓𝐘 𝐇𝐈𝐒𝐓𝐎𝐑𝐘</b>\n━━━━━━━━━━━━━━━━━━━━━━\n\n<b>Your activity history is empty.</b>"
+        txt = f"{ce(E_CLIPBOARD, '📋')} <b>𝐀𝐂𝐓𝐈𝐕𝐈𝐓𝐘 𝐇𝐈𝐒𝐓𝐎𝐑𝐘</b>\n━━━━━━━━━━━━━━━━━━━━━━\n\n<b>Your activity history is empty.</b>"
     else:
-        txt = f"{ce(E_CLIPBOARD)} <b>𝐂𝐇𝐑𝐎𝐍𝐎𝐋𝐎𝐆𝐈𝐂𝐀𝐋 𝐀𝐂𝐓𝐈𝐕𝐈𝐓𝐘 𝐇𝐈𝐒𝐓𝐎𝐑𝐘</b>\n━━━━━━━━━━━━━━━━━━━━━━\n\n"
+        txt = f"{ce(E_CLIPBOARD, '📋')} <b>𝐂𝐇𝐑𝐎𝐍𝐎𝐋𝐎𝐆𝐈𝐂𝐀𝐋 𝐀𝐂𝐓𝐈𝐕𝐈𝐓𝐘 𝐇𝐈𝐒𝐓𝐎𝐑𝐘</b>\n━━━━━━━━━━━━━━━━━━━━━━\n\n"
         for act, payload, ts in rows:
-            txt += f"{ce(E_LIGHTNING)} {h(act)} [<b>{h(to_serif(ts))}</b>]:\n<code>{h(payload)}</code>\n\n"
+            txt += f"{ce(E_LIGHTNING, '⚡')} {h(act)} [<b>{h(to_serif(ts))}</b>]:\n<code>{h(payload)}</code>\n\n"
     send_html(message.chat.id, txt, reply_markup=return_menu_markup())
 
 
@@ -1000,9 +1055,9 @@ def channel_command(message):
     markup = types.InlineKeyboardMarkup()
     markup.add(make_btn("𝐌.𝐊 𝐎𝐅𝐅𝐈𝐂𝐈𝐀𝐋 𝐂𝐇𝐀𝐍𝐍𝐄𝐋", style="success", icon_id=E_MEGAPHONE, url=CHANNEL_INVITE_LINK))
     text = (
-        f"{ce(E_MEGAPHONE)} <b>{brand_text_html()} Official Channel</b>\n\n"
-        f"{ce(E_SPARKLES)} 𝐒𝐭𝐚𝐲 𝐂𝐨𝐧𝐧𝐞𝐜𝐭𝐞𝐝 • 𝐒𝐭𝐚𝐲 𝐔𝐩𝐝𝐚𝐭𝐞𝐝\n\n"
-        f"{ce(E_FIRE)} <b>Get the Latest Updates, New Bot Features, and Exclusive Releases.</b>"
+        f"{ce(E_MEGAPHONE, '📢')} <b>{brand_text_html()} Official Channel</b>\n\n"
+        f"{ce(E_SPARKLES, '✨')} 𝐒𝐭𝐚𝐲 𝐂𝐨𝐧𝐧𝐞𝐜𝐭𝐞𝐝 • 𝐒𝐭𝐚𝐲 𝐔𝐩𝐝𝐚𝐭𝐞𝐝\n\n"
+        f"{ce(E_FIRE, '🔥')} <b>Get the Latest Updates, New Bot Features, and Exclusive Releases.</b>"
     )
     send_html(message.chat.id, text, reply_markup=markup)
 
@@ -1014,8 +1069,8 @@ def contact_command(message):
     markup = types.InlineKeyboardMarkup()
     markup.add(make_btn("𝐂𝐎𝐍𝐓𝐀𝐂𝐓 𝐎𝐖𝐍𝐄𝐑", style="danger", icon_id=E_CROWN_TOP, url=OWNER_CONTACT))
     text = (
-        f"{ce(E_CHAT)} <b>{contact_owner_label()}</b>\n\n"
-        f"{ce(E_LIGHTNING)} 𝐍𝐞𝐞𝐝 𝐇𝐞𝐥𝐩, 𝐂𝐮𝐬𝐭𝐨𝐦 𝐁𝐨𝐭𝐬, 𝐨𝐫 𝐒𝐮𝐩𝐩𝐨𝐫𝐭?"
+        f"{ce(E_CHAT, '💬')} <b>{contact_owner_label()}</b>\n\n"
+        f"{ce(E_LIGHTNING, '⚡')} 𝐍𝐞𝐞𝐝 𝐇𝐞𝐥𝐩, 𝐂𝐮𝐬𝐭𝐨𝐦 𝐁𝐨𝐭𝐬, 𝐨𝐫 𝐒𝐮𝐩𝐩𝐨𝐫𝐭?"
     )
     send_html(message.chat.id, text, reply_markup=markup)
 
@@ -1042,7 +1097,7 @@ def handle_callbacks(call):
         delete_pending_draft(draft_id)
         bot.answer_callback_query(call.id, "Draft cancelled!")
         try:
-            edit_html(chat_id, message_id, f"{ce(E_CROSS_RED)} <b>Draft</b> <code>{h(draft_id)}</code> <b>cancelled.</b>")
+            edit_html(chat_id, message_id, f"{ce(E_CROSS_RED, '❌')} <b>Draft</b> <code>{h(draft_id)}</code> <b>cancelled.</b>")
         except Exception:
             pass
         return
@@ -1066,8 +1121,8 @@ def handle_callbacks(call):
         user_state[user_id] = {"state": "waiting_for_text", "selected_font": "gaming_decor"}
         bot.answer_callback_query(call.id)
         prompt_msg = (
-            f"{ce(E_GAMING)} <b>𝐆𝐚𝐦𝐢𝐧𝐠 𝐏𝐫𝐨 𝐅𝐨𝐧𝐭𝐬 Selected!</b>\n\n"
-            f"{ce(E_CHAT)} <b>Please write your text in English</b> (name, clan, or tag). I will generate <b>20 different gaming styles</b> so you can copy each one separately."
+            f"{ce(E_GAMING, '🎮')} <b>𝐆𝐚𝐦𝐢𝐧𝐠 𝐏𝐫𝐨 𝐅𝐨𝐧𝐭𝐬 Selected!</b>\n\n"
+            f"{ce(E_CHAT, '💬')} <b>Please write your text in English</b> (name, clan, or tag). I will generate <b>20 different gaming styles</b> so you can copy each one separately."
         )
         send_html(chat_id, prompt_msg, reply_markup=return_menu_markup())
 
@@ -1075,8 +1130,8 @@ def handle_callbacks(call):
         user_state[user_id] = {"state": "waiting_for_text", "selected_font": "stylish_decor"}
         bot.answer_callback_query(call.id)
         prompt_msg = (
-            f"{ce(E_SPARKLES)} <b>𝐒𝐭𝐲𝐥𝐢𝐬𝐡 𝐀𝐮𝐭𝐨 𝐅𝐨𝐧𝐭𝐬 Selected!</b>\n\n"
-            f"{ce(E_CHAT)} <b>Please write your text in English</b> (bio, title, or quote). I will generate <b>20 different stylish styles</b> so you can copy each one separately."
+            f"{ce(E_SPARKLES, '✨')} <b>𝐒𝐭𝐲𝐥𝐢𝐬𝐡 𝐀𝐮𝐭𝐨 𝐅𝐨𝐧𝐭𝐬 Selected!</b>\n\n"
+            f"{ce(E_CHAT, '💬')} <b>Please write your text in English</b> (bio, title, or quote). I will generate <b>20 different stylish styles</b> so you can copy each one separately."
         )
         send_html(chat_id, prompt_msg, reply_markup=return_menu_markup())
 
@@ -1092,11 +1147,11 @@ def handle_callbacks(call):
         bot.answer_callback_query(call.id)
         bookmarks = get_user_bookmarks(user_id)
         if not bookmarks:
-            txt = f"{ce(E_BOOKMARK)} <b>𝐒𝐀𝐕𝐄𝐃 𝐅𝐎𝐍𝐓 𝐁𝐎𝐎𝐊𝐌𝐀𝐑𝐊𝐒</b>\n━━━━━━━━━━━━━━━━━━━━━━\n\n<b>No saved fonts yet.</b>"
+            txt = f"{ce(E_BOOKMARK, '🔖')} <b>𝐒𝐀𝐕𝐄𝐃 𝐅𝐎𝐍𝐓 𝐁𝐎𝐎𝐊𝐌𝐀𝐑𝐊𝐒</b>\n━━━━━━━━━━━━━━━━━━━━━━\n\n<b>No saved fonts yet.</b>"
         else:
-            txt = f"{ce(E_BOOKMARK)} <b>𝐒𝐀𝐕𝐄𝐃 𝐅𝐎𝐍𝐓 𝐁𝐎𝐎𝐊𝐌𝐀𝐑𝐊𝐒</b>\n━━━━━━━━━━━━━━━━━━━━━━\n\n"
+            txt = f"{ce(E_BOOKMARK, '🔖')} <b>𝐒𝐀𝐕𝐄𝐃 𝐅𝐎𝐍𝐓 𝐁𝐎𝐎𝐊𝐌𝐀𝐑𝐊𝐒</b>\n━━━━━━━━━━━━━━━━━━━━━━\n\n"
             for name, sample, dt in bookmarks:
-                txt += f"{ce(E_STAR_PURP)} {h(name)} (<b>{h(to_serif(dt))}</b>):\n<code>{h(sample)}</code>\n\n"
+                txt += f"{ce(E_STAR_PURP, '🌟')} {h(name)} (<b>{h(to_serif(dt))}</b>):\n<code>{h(sample)}</code>\n\n"
         try:
             edit_html(chat_id, message_id, txt, reply_markup=return_menu_markup())
         except Exception:
@@ -1106,11 +1161,11 @@ def handle_callbacks(call):
         bot.answer_callback_query(call.id)
         rows = get_user_history(user_id)
         if not rows:
-            txt = f"{ce(E_CLIPBOARD)} <b>𝐀𝐂𝐓𝐈𝐕𝐈𝐓𝐘 𝐇𝐈𝐒𝐓𝐎𝐑𝐘</b>\n━━━━━━━━━━━━━━━━━━━━━━\n\n<b>Your activity history is empty.</b>"
+            txt = f"{ce(E_CLIPBOARD, '📋')} <b>𝐀𝐂𝐓𝐈𝐕𝐈𝐓𝐘 𝐇𝐈𝐒𝐓𝐎𝐑𝐘</b>\n━━━━━━━━━━━━━━━━━━━━━━\n\n<b>Your activity history is empty.</b>"
         else:
-            txt = f"{ce(E_CLIPBOARD)} <b>𝐂𝐇𝐑𝐎𝐍𝐎𝐋𝐎𝐆𝐈𝐂𝐀𝐋 𝐀𝐂𝐓𝐈𝐕𝐈𝐓𝐘 𝐇𝐈𝐒𝐓𝐎𝐑𝐘</b>\n━━━━━━━━━━━━━━━━━━━━━━\n\n"
+            txt = f"{ce(E_CLIPBOARD, '📋')} <b>𝐂𝐇𝐑𝐎𝐍𝐎𝐋𝐎𝐆𝐈𝐂𝐀𝐋 𝐀𝐂𝐓𝐈𝐕𝐈𝐓𝐘 𝐇𝐈𝐒𝐓𝐎𝐑𝐘</b>\n━━━━━━━━━━━━━━━━━━━━━━\n\n"
             for act, payload, ts in rows:
-                txt += f"{ce(E_LIGHTNING)} {h(act)} [<b>{h(to_serif(ts))}</b>]:\n<code>{h(payload)}</code>\n\n"
+                txt += f"{ce(E_LIGHTNING, '⚡')} {h(act)} [<b>{h(to_serif(ts))}</b>]:\n<code>{h(payload)}</code>\n\n"
         try:
             edit_html(chat_id, message_id, txt, reply_markup=return_menu_markup())
         except Exception:
@@ -1121,8 +1176,8 @@ def handle_callbacks(call):
         user_state[user_id] = {"state": "waiting_for_text", "selected_font": call.data}
         bot.answer_callback_query(call.id)
         prompt_msg = (
-            f"{ce(E_SPARKLES)} <b>𝐒𝐞𝐥𝐞𝐜𝐭𝐞𝐝 𝐒𝐭𝐲𝐥𝐞:</b> {h(font_name)}\n\n"
-            f"{ce(E_CHAT)} <b>Please enter your text in English here for instant conversion!</b>"
+            f"{ce(E_SPARKLES, '✨')} <b>𝐒𝐞𝐥𝐞𝐜𝐭𝐞𝐝 𝐒𝐭𝐲𝐥𝐞:</b> {h(font_name)}\n\n"
+            f"{ce(E_CHAT, '💬')} <b>Please enter your text in English here for instant conversion!</b>"
         )
         send_html(chat_id, prompt_msg, reply_markup=return_menu_markup())
 
@@ -1150,12 +1205,12 @@ def show_main_menu(chat_id: int, user_name: str, message_id=None):
     markup.add(*font_buttons)
 
     menu_text = (
-        f"{ce(E_LIGHTNING)} {brand_text_html()} {ce(E_LIGHTNING)}\n"
+        f"{ce(E_LIGHTNING, '⚡')} {brand_text_html()} {ce(E_LIGHTNING, '⚡')}\n"
         f"{bot_title_html()}\n\n"
-        f"{ce(E_SPARKLES)} 𝐖𝐞𝐥𝐜𝐨𝐦𝐞 𝐁𝐚𝐜𝐤, {h(user_name)}!\n"
-        f"{ce(E_DIAMOND)} 𝐏𝐫𝐞𝐦𝐢𝐮𝐦 𝐅𝐨𝐧𝐭 𝐆𝐞𝐧𝐞𝐫𝐚𝐭𝐨𝐫 𝐈𝐬 𝐑𝐞𝐚𝐝𝐲.\n\n"
-        f"{ce(E_CHECK_OK)} 𝐒𝐘𝐒𝐓𝐄𝐌: <b>ONLINE</b>  |  {ce(E_CROWN_VIP)} 𝐌𝐎𝐃𝐄: <b>VIP</b>\n\n"
-        f"{ce(E_STAR_PURP)} 𝐒𝐞𝐥𝐞𝐜𝐭 𝐘𝐨𝐮𝐫 𝐅𝐚𝐯𝐨𝐫𝐢𝐭𝐞 𝐅𝐨𝐧𝐭 𝐒𝐭𝐲𝐥𝐞 {ce(E_PIN)}"
+        f"{ce(E_SPARKLES, '✨')} 𝐖𝐞𝐥𝐜𝐨𝐦𝐞 𝐁𝐚𝐜𝐤, {h(user_name)}!\n"
+        f"{ce(E_DIAMOND, '💎')} 𝐏𝐫𝐞𝐦𝐢𝐮𝐦 𝐅𝐨𝐧𝐭 𝐆𝐞𝐧𝐞𝐫𝐚𝐭𝐨𝐫 𝐈𝐬 𝐑𝐞𝐚𝐝𝐲.\n\n"
+        f"{ce(E_CHECK_OK, '✅')} 𝐒𝐘𝐒𝐓𝐄𝐌: <b>ONLINE</b>  |  {ce(E_CROWN_VIP, '👑')} 𝐌𝐎𝐃𝐄: <b>VIP</b>\n\n"
+        f"{ce(E_STAR_PURP, '🌟')} 𝐒𝐞𝐥𝐞𝐜𝐭 𝐘𝐨𝐮𝐫 𝐅𝐚𝐯𝐨𝐫𝐢𝐭𝐞 𝐅𝐨𝐧𝐭 𝐒𝐭𝐲𝐥𝐞 {ce(E_PIN, '📌')}"
     )
 
     if message_id:
@@ -1183,11 +1238,11 @@ def generate_font_text(message):
     if font_key in ("gaming_decor", "stylish_decor"):
         if font_key == "gaming_decor":
             font_name = "𝐆𝐚𝐦𝐢𝐧𝐠 𝐏𝐫𝐨 𝐅𝐨𝐧𝐭𝐬"
-            icon = ce(E_GAMING)
+            icon = ce(E_GAMING, "🎮")
             items = build_gaming_decor_list(input_text)
         else:
             font_name = "𝐒𝐭𝐲𝐥𝐢𝐬𝐡 𝐀𝐮𝐭𝐨 𝐅𝐨𝐧𝐭𝐬"
-            icon = ce(E_SPARKLES)
+            icon = ce(E_SPARKLES, "✨")
             items = build_stylish_decor_list(input_text)
 
         log_activity_enterprise(user_id, f"Generated 20x: {font_name}", items[0][:35])
@@ -1196,10 +1251,10 @@ def generate_font_text(message):
 
         lines = "\n".join(f"{CIRCLED_NUMS[i]} ┊ <code>{h(val)}</code>" for i, val in enumerate(items))
         msg_txt = (
-            f"{ce(E_FIRE)} <b>20 Styles — {icon} {h(font_name)}</b> {ce(E_FIRE)}\n"
+            f"{ce(E_FIRE, '🔥')} <b>20 Styles — {icon} {h(font_name)}</b> {ce(E_FIRE, '🔥')}\n"
             f"<i>Tap any style below to copy individually:</i>\n\n"
             f"{lines}\n\n"
-            f"{ce(E_CROWN_TOP)} <b>𝐁𝐫𝐚𝐧𝐝𝐞𝐝 𝐁𝐲:</b> {brand_text_html()}"
+            f"{ce(E_CROWN_TOP, '👑')} <b>𝐁𝐫𝐚𝐧𝐝𝐞𝐝 𝐁𝐲:</b> {brand_text_html()}"
         )
         send_html(message.chat.id, msg_txt, reply_markup=post_kb)
     else:
@@ -1210,9 +1265,9 @@ def generate_font_text(message):
         last_generated_font[user_id] = {"font_name": font_name, "converted_text": converted_text}
 
         response = (
-            f"{ce(E_FIRE)} <b>𝐆𝐞𝐧𝐞𝐫𝐚𝐭𝐞𝐝 𝐰𝐢𝐭𝐡</b> {h(font_name)} {ce(E_FIRE)}\n\n"
+            f"{ce(E_FIRE, '🔥')} <b>𝐆𝐞𝐧𝐞𝐫𝐚𝐭𝐞𝐝 𝐰𝐢𝐭𝐡</b> {h(font_name)} {ce(E_FIRE, '🔥')}\n\n"
             f"<code>{h(converted_text)}</code>\n\n"
-            f"{ce(E_CROWN_TOP)} <b>𝐁𝐫𝐚𝐧𝐝𝐞𝐝 𝐁𝐲:</b> {brand_text_html()}"
+            f"{ce(E_CROWN_TOP, '👑')} <b>𝐁𝐫𝐚𝐧𝐝𝐞𝐝 𝐁𝐲:</b> {brand_text_html()}"
         )
         send_html(message.chat.id, response, reply_markup=post_kb)
 
@@ -1246,12 +1301,12 @@ def _deliver_to_users(from_chat_id: int, message_id: int, reply_markup=None):
 def _build_bcast_report(channel_title: str, res: dict) -> str:
     failed_total = int(res.get("failed", 0)) + int(res.get("newly_blocked", 0))
     return (
-        f'{ce(E_CROWN_TOP)} {bot_title_html()} {ce(E_CROWN_TOP)}\n\n'
-        f'{ce(E_CHECK_OK)} <b>{brand_text_html()} Auto-Broadcast Delivered!</b>\n'
-        f'{ce(E_MEGAPHONE)} <b>Channel:</b> {h(channel_title)}\n'
-        f'{ce(E_PEOPLE)} <b>Total Saved Users:</b> <code>{res["total_saved"]}</code>\n'
-        f'{ce(E_PLANE)} <b>Delivered:</b> <code>{res["delivered"]}</code>\n'
-        f'{ce(E_WARN_RED)} <b>Blocked/Failed:</b> <code>{failed_total}</code>'
+        f'{ce(E_CROWN_TOP, "👑")} {bot_title_html()} {ce(E_CROWN_TOP, "👑")}\n\n'
+        f'{ce(E_CHECK_OK, "✅")} <b>{brand_text_html()} Auto-Broadcast Delivered!</b>\n'
+        f'{ce(E_MEGAPHONE, "📢")} <b>Channel:</b> {h(channel_title)}\n'
+        f'{ce(E_PEOPLE, "👥")} <b>Total Saved Users:</b> <code>{res["total_saved"]}</code>\n'
+        f'{ce(E_PLANE, "📨")} <b>Delivered:</b> <code>{res["delivered"]}</code>\n'
+        f'{ce(E_WARN_RED, "⚠️")} <b>Blocked/Failed:</b> <code>{failed_total}</code>'
     )
 
 
@@ -1288,9 +1343,9 @@ def broadcast_posts(message):
             kb.add(make_btn("𝐂𝐀𝐍𝐂𝐄𝐋 𝐃𝐑𝐀𝐅𝐓", style="danger", icon_id=E_CROSS_RED, callback_data=f"bcast3_cancel:{draft_id}"))
             send_html(
                 ADMIN_USER_ID,
-                f'{ce(E_CROWN_TOP)} {bot_title_html()} {ce(E_CROWN_TOP)}\n\n'
-                f'{ce(E_BELL)} <b>{brand_text_html()} Broadcast 3 Pending Draft</b> (<code>{draft_id}</code>)\n'
-                f'{ce(E_MEGAPHONE)} <b>Channel:</b> {h(title)}\n\n'
+                f'{ce(E_CROWN_TOP, "👑")} {bot_title_html()} {ce(E_CROWN_TOP, "👑")}\n\n'
+                f'{ce(E_BELL, "🔔")} <b>{brand_text_html()} Broadcast 3 Pending Draft</b> (<code>{draft_id}</code>)\n'
+                f'{ce(E_MEGAPHONE, "📢")} <b>Channel:</b> {h(title)}\n\n'
                 f'Reply mein buttons bhejein:\n<code>Btn1: Channel | {h(CHANNEL_INVITE_LINK)} | green\nBtn2: Owner | {h(OWNER_CONTACT)} | red</code>',
                 reply_markup=kb,
             )
