@@ -38,31 +38,35 @@ BOT_START_URL = os.environ.get("BOT_START_URL", f"https://t.me/{BOT_USERNAME.lst
 # ==========================================
 # 🪄 CODEX PREMIUM EMOJI IDs
 # ==========================================
-E_ROCKET = "5188481279963715781"       # [122] Rocket with Blue Window
-E_CROWN_VIP = "6217457162348663884"    # [064] VIP Crown (Red Outline)
-E_CROWN_TOP = "5217822164362739968"    # [070] TOP Crown
-E_FIRE = "5424972470023104089"         # [234] Fire (Style 1)
-E_SKULL = "5370842086658546991"        # [110] Skull and Crossbones
-E_SPARKLES = "5325547803936572038"     # [055] Gold Sparkles
-E_STAR_PURP = "5936034468274901264"    # [050] Purple Sparkle Star
-E_DIAMOND = "5112075843287385469"      # [001] Blue and White Crystals
-E_CHECK_OK = "5206607081334906820"     # [092] Green Tick with Rays
-E_CROSS_RED = "5210952531676504517"    # [093] Red Cross (Style 1)
-E_SIREN = "5395695537687123235"        # [151] Red Siren
-E_LOCK = "5296369303661067030"         # [155] Blue Lock
-E_SHIELD = "5251203410396458957"       # [145] Purple Blue Shield
-E_MEGAPHONE = "5424818078833715060"    # [146] Orange Megaphone
-E_CHAT = "5443038326535759644"         # [169] Chat Bubbles
-E_LIGHTNING = "5224607267797606837"    # [162] Red Lightning
-E_BOOKMARK = "5222444124698853913"     # [159] Red Bookmark
-E_CLIPBOARD = "5197269100878907942"    # [183] Clipboard with Signature
-E_GLOBE = "5447410659077661506"        # [161] Blue Globe
-E_BOT = "5983534401386976295"          # [182] Purple Bot Icon
-E_TROPHY = "5188344996356448758"       # [217] Gold Trophy with Burst
-E_WARN_RED = "5420323339723881652"     # [167] Red Warning Triangle
-E_CALENDAR = "5413879192267805083"     # [190] Calendar
-E_BELL = "6264510702329797113"         # [160] Gold Bell (Style 1)
-E_PIN = "5397782960512444700"          # [170] Orange Push Pipe / Pin
+E_ROCKET = "5188481279963715781"
+E_CROWN_VIP = "6217457162348663884"
+E_CROWN_TOP = "5217822164362739968"
+E_FIRE = "5424972470023104089"
+E_SKULL = "5370842086658546991"
+E_SPARKLES = "5325547803936572038"
+E_STAR_PURP = "5936034468274901264"
+E_DIAMOND = "5427168083074628963"
+E_CHECK_OK = "5206607081334906820"
+E_CROSS_RED = "5210952531676504517"
+E_SIREN = "5395695537687123235"
+E_LOCK = "5296369303661067030"
+E_SHIELD = "5337080053119336309"
+E_MEGAPHONE = "5424818078833715060"
+E_CHAT = "5443038326535759644"
+E_LIGHTNING = "5456140674028019486"
+E_BOOKMARK = "5222444124698853913"
+E_CLIPBOARD = "5197269100878907942"
+E_BOT = "5983534401386976295"
+E_TROPHY = "6267149259653518704"
+E_WARN_RED = "5420323339723881652"
+E_CALENDAR = "5413879192267805083"
+E_BELL = "6264510702329797113"
+E_PIN = "5397782960512444700"
+E_PEOPLE = "5453957997418004470"
+E_STATS = "5231200819986047254"
+E_CLOCK = "5440621591387980068"
+E_HEART = "5337080053119336309"
+E_PLANE = "6276295766172502413"
 
 
 def ce(emoji_id: str, fallback: str) -> str:
@@ -125,10 +129,21 @@ _MEMORY_STORE = {
     "drafts": {},
     "active_draft": "",
 }
+LAST_REDIS_ERROR = ""
+
+
+def redis_enabled() -> bool:
+    return bool(
+        UPSTASH_REDIS_REST_URL
+        and UPSTASH_REDIS_REST_TOKEN
+        and (UPSTASH_REDIS_REST_URL.startswith("https://") or UPSTASH_REDIS_REST_URL.startswith("http://"))
+    )
 
 
 def redis_cmd(*args):
-    if not UPSTASH_REDIS_REST_URL or not UPSTASH_REDIS_REST_TOKEN:
+    global LAST_REDIS_ERROR
+    if not redis_enabled():
+        LAST_REDIS_ERROR = "Set UPSTASH_REDIS_REST_URL & UPSTASH_REDIS_REST_TOKEN"
         return None
     try:
         payload = json.dumps(list(args)).encode("utf-8")
@@ -141,31 +156,95 @@ def redis_cmd(*args):
             },
             method="POST",
         )
-        with urllib.request.urlopen(req, timeout=6) as resp:
-            raw = resp.read().decode("utf-8")
-            parsed = json.loads(raw)
-            if isinstance(parsed, dict) and "result" in parsed:
-                return parsed["result"]
-            return parsed
+        with urllib.request.urlopen(req, timeout=8) as resp:
+            parsed = json.loads(resp.read().decode("utf-8"))
+            if isinstance(parsed, dict) and parsed.get("error"):
+                LAST_REDIS_ERROR = str(parsed["error"])
+                return None
+            LAST_REDIS_ERROR = ""
+            return parsed.get("result") if isinstance(parsed, dict) else parsed
     except Exception as e:
+        LAST_REDIS_ERROR = str(e)
         print(f"Upstash Redis error ({args[0] if args else ''}): {e}")
         return None
 
 
-def get_next_request_count() -> int:
-    key = f"{BOT_KEY_PREFIX}:counter:request_count"
-    res = redis_cmd("INCR", key)
-    if isinstance(res, int):
-        if res <= 100:
-            redis_cmd("SET", key, 101)
-            return 101
-        return res
-    current = _MEMORY_STORE["counters"].get("request_count", 100) + 1
-    _MEMORY_STORE["counters"]["request_count"] = current
-    return current
+def redis_pipeline(commands: list):
+    global LAST_REDIS_ERROR
+    if not redis_enabled():
+        LAST_REDIS_ERROR = "Set UPSTASH_REDIS_REST_URL & UPSTASH_REDIS_REST_TOKEN"
+        return None
+    try:
+        req = urllib.request.Request(
+            f"{UPSTASH_REDIS_REST_URL}/pipeline",
+            data=json.dumps(commands).encode("utf-8"),
+            headers={
+                "Authorization": f"Bearer {UPSTASH_REDIS_REST_TOKEN}",
+                "Content-Type": "application/json",
+            },
+            method="POST",
+        )
+        with urllib.request.urlopen(req, timeout=8) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+            if isinstance(data, list):
+                LAST_REDIS_ERROR = ""
+                return [item.get("result") if isinstance(item, dict) else item for item in data]
+            return None
+    except Exception as e:
+        LAST_REDIS_ERROR = str(e)
+        print(f"Upstash Redis pipeline error: {e}")
+        return None
 
 
-def save_user_enterprise(user_id: int, username: str, full_name: str):
+def _read_local_set(path: str) -> set:
+    try:
+        if os.path.exists(path):
+            data = json.loads(open(path, "r").read() or "[]")
+            if isinstance(data, list):
+                return {int(x) for x in data}
+    except Exception:
+        pass
+    return set()
+
+
+def _write_local_set(path: str, s: set):
+    try:
+        with open(path, "w") as f:
+            f.write(json.dumps(sorted(int(x) for x in s)))
+    except Exception:
+        pass
+
+
+USERS_DB_FILE = f"/tmp/users_db_{SHARED_KEY_PREFIX}.json"
+BLOCKED_DB_FILE = f"/tmp/blocked_db_{BOT_KEY_PREFIX}.json"
+
+
+def increment_activity_counters(event_type: str) -> dict:
+    now_pkt = get_pkt_now("%Y-%m-%d")
+    month_str = get_pkt_now("%Y-%m")
+    if event_type == "join":
+        life_key = f"{BOT_KEY_PREFIX}:join_counter"
+        month_key = f"{BOT_KEY_PREFIX}:join_monthly:{month_str}"
+        day_key = f"{BOT_KEY_PREFIX}:join_daily:{now_pkt}"
+    else:
+        life_key = f"{BOT_KEY_PREFIX}:start_counter"
+        month_key = f"{BOT_KEY_PREFIX}:start_monthly:{month_str}"
+        day_key = f"{BOT_KEY_PREFIX}:start_daily:{now_pkt}"
+
+    res = redis_pipeline([["INCR", life_key], ["INCR", month_key], ["INCR", day_key]])
+    if isinstance(res, list) and len(res) == 3 and all(x is not None for x in res):
+        return {"lifetime": int(res[0]), "monthly": int(res[1]), "daily": int(res[2])}
+
+    for k in (life_key, month_key, day_key):
+        _MEMORY_STORE["counters"][k] = int(_MEMORY_STORE["counters"].get(k, 0)) + 1
+    return {
+        "lifetime": _MEMORY_STORE["counters"][life_key],
+        "monthly": _MEMORY_STORE["counters"][month_key],
+        "daily": _MEMORY_STORE["counters"][day_key],
+    }
+
+
+def save_user_enterprise(user_id: int, username: str, full_name: str, source_tag: str = "interaction"):
     uid_str = str(user_id)
     now_pkt = get_pkt_now()
     users_set_key = f"{SHARED_KEY_PREFIX}:users_set"
@@ -173,9 +252,27 @@ def save_user_enterprise(user_id: int, username: str, full_name: str):
     blocked_key = f"{BOT_KEY_PREFIX}:blocked_users_set"
     user_key = f"{BOT_KEY_PREFIX}:user:{uid_str}"
 
-    redis_cmd("SADD", users_set_key, uid_str)
-    redis_cmd("SADD", bot_users_key, uid_str)
-    redis_cmd("SREM", blocked_key, uid_str)
+    local_users = _read_local_set(USERS_DB_FILE)
+    local_users.add(int(user_id))
+    _write_local_set(USERS_DB_FILE, local_users)
+
+    cmds = [
+        ["SADD", users_set_key, uid_str],
+        ["SADD", bot_users_key, uid_str],
+        ["SREM", blocked_key, uid_str],
+    ]
+    if source_tag == "start":
+        cmds.append(["SADD", f"{BOT_KEY_PREFIX}:start_users_set", uid_str])
+    elif source_tag == "join":
+        cmds.append(["SADD", f"{BOT_KEY_PREFIX}:join_users_set", uid_str])
+    cmds.append(["HSET", f"{BOT_KEY_PREFIX}:users_meta", uid_str, json.dumps({
+        "name": full_name or "User",
+        "username": username,
+        "source": source_tag,
+        "bot": BOT_USERNAME,
+        "last_seen": now_pkt,
+    })])
+    redis_pipeline(cmds)
 
     existing_raw = redis_cmd("GET", user_key)
     if existing_raw:
@@ -187,40 +284,35 @@ def save_user_enterprise(user_id: int, username: str, full_name: str):
         except Exception:
             pass
     else:
-        u_data = {
+        redis_cmd("SET", user_key, json.dumps({
             "user_id": user_id,
             "username": username,
             "full_name": full_name or "User",
             "joined_date": now_pkt,
             "vip_status": "ELITE",
             "conversions_count": 0,
-        }
-        redis_cmd("SET", user_key, json.dumps(u_data))
+        }))
 
     _MEMORY_STORE["user_ids"].add(user_id)
     _MEMORY_STORE["blocked_ids"].discard(user_id)
     if uid_str not in _MEMORY_STORE["users"]:
         _MEMORY_STORE["users"][uid_str] = {
-            "user_id": user_id,
-            "username": username,
-            "full_name": full_name or "User",
-            "joined_date": now_pkt,
-            "vip_status": "ELITE",
-            "conversions_count": 0,
+            "user_id": user_id, "username": username, "full_name": full_name or "User",
+            "joined_date": now_pkt, "vip_status": "ELITE", "conversions_count": 0,
         }
-    else:
-        _MEMORY_STORE["users"][uid_str]["username"] = username
-        _MEMORY_STORE["users"][uid_str]["full_name"] = full_name or _MEMORY_STORE["users"][uid_str]["full_name"]
 
 
 def mark_user_blocked(uid: int):
     uid_int = int(uid)
     _MEMORY_STORE["blocked_ids"].add(uid_int)
+    local_b = _read_local_set(BLOCKED_DB_FILE)
+    local_b.add(uid_int)
+    _write_local_set(BLOCKED_DB_FILE, local_b)
     redis_cmd("SADD", f"{BOT_KEY_PREFIX}:blocked_users_set", str(uid_int))
 
 
 def get_blocked_users() -> set:
-    out = set(_MEMORY_STORE["blocked_ids"])
+    out = set(_MEMORY_STORE["blocked_ids"]) | _read_local_set(BLOCKED_DB_FILE)
     res = redis_cmd("SMEMBERS", f"{BOT_KEY_PREFIX}:blocked_users_set")
     if isinstance(res, list):
         for x in res:
@@ -234,6 +326,7 @@ def get_blocked_users() -> set:
 def reset_blocked_users() -> int:
     cnt = len(get_blocked_users())
     _MEMORY_STORE["blocked_ids"].clear()
+    _write_local_set(BLOCKED_DB_FILE, set())
     redis_cmd("DEL", f"{BOT_KEY_PREFIX}:blocked_users_set")
     return cnt
 
@@ -242,21 +335,16 @@ def log_activity_enterprise(user_id: int, action: str, payload: str):
     uid_str = str(user_id)
     ts = get_pkt_now()
     entry = {"action_type": action, "payload": payload, "timestamp": ts}
-    hist_key = f"{BOT_KEY_PREFIX}:history:{uid_str}"
-    user_key = f"{BOT_KEY_PREFIX}:user:{uid_str}"
-
-    redis_cmd("LPUSH", hist_key, json.dumps(entry))
-    redis_cmd("LTRIM", hist_key, 0, 49)
-
-    existing_raw = redis_cmd("GET", user_key)
+    redis_cmd("LPUSH", f"{BOT_KEY_PREFIX}:history:{uid_str}", json.dumps(entry))
+    redis_cmd("LTRIM", f"{BOT_KEY_PREFIX}:history:{uid_str}", 0, 49)
+    existing_raw = redis_cmd("GET", f"{BOT_KEY_PREFIX}:user:{uid_str}")
     if existing_raw:
         try:
             u_data = json.loads(existing_raw) if isinstance(existing_raw, str) else existing_raw
             u_data["conversions_count"] = int(u_data.get("conversions_count", 0)) + 1
-            redis_cmd("SET", user_key, json.dumps(u_data))
+            redis_cmd("SET", f"{BOT_KEY_PREFIX}:user:{uid_str}", json.dumps(u_data))
         except Exception:
             pass
-
     _MEMORY_STORE["history"].setdefault(uid_str, []).insert(0, entry)
     _MEMORY_STORE["history"][uid_str] = _MEMORY_STORE["history"][uid_str][:50]
     if uid_str in _MEMORY_STORE["users"]:
@@ -269,21 +357,12 @@ def get_user_profile_data(user_id: int):
     if existing_raw:
         try:
             u_data = json.loads(existing_raw) if isinstance(existing_raw, str) else existing_raw
-            return (
-                u_data.get("joined_date", get_pkt_now()),
-                u_data.get("vip_status", "ELITE"),
-                int(u_data.get("conversions_count", 0)),
-            )
+            return (u_data.get("joined_date", get_pkt_now()), u_data.get("vip_status", "ELITE"), int(u_data.get("conversions_count", 0)))
         except Exception:
             pass
-
     mem_u = _MEMORY_STORE["users"].get(uid_str)
     if mem_u:
-        return (
-            mem_u.get("joined_date", get_pkt_now()),
-            mem_u.get("vip_status", "ELITE"),
-            int(mem_u.get("conversions_count", 0)),
-        )
+        return (mem_u.get("joined_date", get_pkt_now()), mem_u.get("vip_status", "ELITE"), int(mem_u.get("conversions_count", 0)))
     return (get_pkt_now(), "ELITE", 0)
 
 
@@ -291,11 +370,8 @@ def save_font_bookmark(user_id: int, name: str, text: str):
     uid_str = str(user_id)
     dt = get_pkt_now("%d %b %Y")
     item = {"font_name": name, "sample_text": text, "saved_date": dt}
-    bm_key = f"{BOT_KEY_PREFIX}:bookmarks:{uid_str}"
-
-    redis_cmd("LPUSH", bm_key, json.dumps(item))
-    redis_cmd("LTRIM", bm_key, 0, 29)
-
+    redis_cmd("LPUSH", f"{BOT_KEY_PREFIX}:bookmarks:{uid_str}", json.dumps(item))
+    redis_cmd("LTRIM", f"{BOT_KEY_PREFIX}:bookmarks:{uid_str}", 0, 29)
     _MEMORY_STORE["bookmarks"].setdefault(uid_str, []).insert(0, item)
     _MEMORY_STORE["bookmarks"][uid_str] = _MEMORY_STORE["bookmarks"][uid_str][:30]
 
@@ -313,7 +389,6 @@ def get_user_bookmarks(user_id: int):
                 pass
         if out:
             return out
-
     mem_list = _MEMORY_STORE["bookmarks"].get(uid_str, [])
     return [(d["font_name"], d["sample_text"], d["saved_date"]) for d in mem_list[:15]]
 
@@ -331,13 +406,12 @@ def get_user_history(user_id: int):
                 pass
         if out:
             return out
-
     mem_list = _MEMORY_STORE["history"].get(uid_str, [])
     return [(d["action_type"], d["payload"], d["timestamp"]) for d in mem_list[:10]]
 
 
 def get_all_registered_users():
-    uids = set(_MEMORY_STORE["user_ids"])
+    uids = set(_MEMORY_STORE["user_ids"]) | _read_local_set(USERS_DB_FILE)
     members = redis_cmd("SMEMBERS", f"{SHARED_KEY_PREFIX}:users_set")
     if isinstance(members, list):
         for m in members:
@@ -387,6 +461,41 @@ def increment_bcast_count() -> int:
     return val
 
 
+def get_full_activity_stats() -> dict:
+    day_str = get_pkt_now("%Y-%m-%d")
+    month_str = get_pkt_now("%Y-%m")
+    keys = [
+        f"{BOT_KEY_PREFIX}:start_counter", f"{BOT_KEY_PREFIX}:start_monthly:{month_str}", f"{BOT_KEY_PREFIX}:start_daily:{day_str}",
+        f"{BOT_KEY_PREFIX}:join_counter", f"{BOT_KEY_PREFIX}:join_monthly:{month_str}", f"{BOT_KEY_PREFIX}:join_daily:{day_str}",
+        f"{BOT_KEY_PREFIX}:channel_posts_sent",
+    ]
+    res = redis_pipeline([["GET", k] for k in keys] + [
+        ["SCARD", f"{SHARED_KEY_PREFIX}:users_set"],
+        ["SCARD", f"{BOT_KEY_PREFIX}:start_users_set"],
+        ["SCARD", f"{BOT_KEY_PREFIX}:join_users_set"],
+        ["SCARD", f"{BOT_KEY_PREFIX}:alerts_off_users"],
+        ["SCARD", f"{BOT_KEY_PREFIX}:blocked_users_set"],
+    ])
+    local_u = len(get_all_registered_users())
+    if isinstance(res, list) and len(res) == len(keys) + 5:
+        vals = [int(x) if (x is not None and str(x).strip().isdigit()) else 0 for x in res]
+        total_u = max(vals[7], local_u)
+        return {
+            "day_str": day_str, "month_str": month_str, "total_users": total_u, "blocked_users": vals[11],
+            "start_unique_users": vals[8], "join_unique_users": vals[9], "alerts_active_users": max(0, total_u - vals[10]),
+            "start_lifetime": vals[0], "start_monthly": vals[1], "start_daily": vals[2],
+            "join_lifetime": vals[3], "join_monthly": vals[4], "join_daily": vals[5],
+            "channel_posts_sent": vals[6],
+        }
+    return {
+        "day_str": day_str, "month_str": month_str, "total_users": local_u, "blocked_users": len(get_blocked_users()),
+        "start_unique_users": 0, "join_unique_users": 0, "alerts_active_users": local_u,
+        "start_lifetime": 0, "start_monthly": 0, "start_daily": 0,
+        "join_lifetime": 0, "join_monthly": 0, "join_daily": 0,
+        "channel_posts_sent": 0,
+    }
+
+
 # ==========================================
 # 🎨 COMPLETE 30+ PRO FONTS DICTIONARY
 # ==========================================
@@ -432,7 +541,6 @@ def apply_font(text: str, font_key: str) -> str:
 
 
 def build_gaming_decor_list(text: str) -> list[tuple[str, str]]:
-    """Return 20 distinct gaming-styled lines so each can be copied individually."""
     clean = " ".join(text.strip().split())
     up = clean.upper()
     f_gothic = apply_font(clean, "f26")
@@ -445,7 +553,6 @@ def build_gaming_decor_list(text: str) -> list[tuple[str, str]]:
     f_old = apply_font(clean, "f27")
     f_cyber = apply_font(clean, "f28")
     f_bold_it = apply_font(clean, "f3")
-
     return [
         ("Gaming 01", f"⚔️ 亗『 {f_gothic} 』亗 ⚔️"),
         ("Gaming 02", f"☠️ •°• {f_scaps} •°• ☠️"),
@@ -471,7 +578,6 @@ def build_gaming_decor_list(text: str) -> list[tuple[str, str]]:
 
 
 def build_stylish_decor_list(text: str) -> list[tuple[str, str]]:
-    """Return 20 distinct stylish/VIP lines so each can be copied individually."""
     clean = " ".join(text.strip().split())
     f_script = apply_font(clean, "f11")
     f_serif = apply_font(clean, "f1")
@@ -483,7 +589,6 @@ def build_stylish_decor_list(text: str) -> list[tuple[str, str]]:
     f_bold_sans = apply_font(clean, "f4")
     f_italic = apply_font(clean, "f2")
     f_circle = apply_font(clean, "f13")
-
     return [
         ("Stylish 01", f"👑 ꧁༺ {f_script} ༻꧂ 👑"),
         ("Stylish 02", f"✨ ✧･ﾟ: * {f_serif} *:･ﾟ✧ ✨"),
@@ -539,9 +644,9 @@ def verify_user_membership(user_id: int) -> bool:
 
 
 # ==========================================
-# 📊 DATA LOG CHANNEL FUNCTION (CLEAN M.K STYLE)
+# 📊 DATA LOG CHANNEL FUNCTION (database_module / mk_log_chat_module STYLE)
 # ==========================================
-def send_data_to_log_channel(message, source_action: str):
+def send_data_to_log_channel(message, source_action: str, source_tag: str = "start"):
     try:
         user = message.from_user
         if not user or not LOG_CHANNEL_ID:
@@ -549,33 +654,38 @@ def send_data_to_log_channel(message, source_action: str):
 
         user_id = user.id
         username = f"@{user.username}" if user.username else "No Username"
-        full_name = f"{user.first_name or ''} {user.last_name or ''}".strip() or "User"
-        save_user_enterprise(user_id, username, full_name)
+        full_name = f"{user.first_name or ''} {user.last_name or ''}".strip() or "Trader"
+        save_user_enterprise(user_id, username, full_name, source_tag=source_tag)
 
-        chat_type = "Private Chat"
-        if message.chat:
-            if message.chat.type in ["group", "supergroup"]:
-                chat_type = f"Group: {message.chat.title}"
-            elif message.chat.type == "channel":
-                chat_type = f"Channel: {message.chat.title}"
-
-        req_number = get_next_request_count() if "Command" in source_action else "N/A"
+        is_join = "Join Request" in source_action
+        counts = increment_activity_counters("join" if is_join else "start")
         total_saved = len(get_all_registered_users())
         blocked_cnt = len(get_blocked_users())
+
+        channel_name = "N/A"
+        if message.chat and message.chat.type in ["group", "supergroup", "channel"]:
+            channel_name = message.chat.title or "Unknown Channel"
+
         current_time = get_pkt_now()
+        label_title = "𝐑𝐞𝐪𝐮𝐞𝐬𝐭𝐬" if is_join else "𝐒𝐭𝐚𝐫𝐭𝐬"
 
         log_msg = (
-            f"{ce(E_CROWN_TOP, '👑')} <b>M.K HACKER — DATA LOG</b> {ce(E_CROWN_TOP, '👑')}\n\n"
-            f"{ce(E_BOT, '🤖')} <b>Bot:</b> {h(BOT_NAME)}\n"
-            f"{ce(E_CLIPBOARD, '📋')} <b>User ID:</b> <code>{user_id}</code>\n"
-            f"{ce(E_STAR_PURP, '🌟')} <b>Username:</b> {h(username)}\n"
-            f"{ce(E_SPARKLES, '✨')} <b>Name:</b> {h(full_name)}\n"
-            f"{ce(E_CHAT, '💬')} <b>Chat:</b> {h(chat_type)}\n"
-            f"{ce(E_TROPHY, '🏆')} <b>Activity #:</b> <code>{h(req_number)}</code>\n"
-            f"{ce(E_DIAMOND, '💎')} <b>Total Saved Users:</b> <code>{total_saved}</code>\n"
-            f"{ce(E_WARN_RED, '🚫')} <b>Blocked Users:</b> <code>{blocked_cnt}</code>\n"
-            f"{ce(E_CALENDAR, '🗓️')} <b>Time (PKT):</b> <code>{h(current_time)}</code>\n"
-            f"{ce(E_LIGHTNING, '⚡')} <b>Action:</b> <code>{h(source_action)}</code>"
+            f'{ce(E_STAR_PURP, "⭐")} 𝐍𝐄𝐖 𝐔𝐒𝐄𝐑 𝐃𝐀𝐓𝐀 𝐂𝐀𝐏𝐓𝐔𝐑𝐄𝐃 {ce(E_STAR_PURP, "⭐")}\n'
+            f"━━━━━━•❅•°•❈•°•❅•━━━━━━\n"
+            f'{ce(E_BOT, "🤖")} 𝐁𝐨𝐭 𝐍𝐚𝐦𝐞: {h(BOT_NAME)}\n'
+            f'{ce(E_CROWN_TOP, "👑")} 𝐁𝐫𝐚𝐧𝐝: {h(BRAND_NAME)}\n'
+            f'{ce(E_LOCK, "🆔")} 𝐔𝐬𝐞𝐫 𝐈𝐃: <code>{user_id}</code>\n'
+            f'{ce(E_PEOPLE, "🕵🏻‍♂️")} 𝐔𝐬𝐞𝐫𝐧𝐚𝐦𝐞: {h(username)}\n'
+            f'{ce(E_STAR_PURP, "📛")} 𝐍𝐚𝐦𝐞: {h(full_name)}\n'
+            f'{ce(E_MEGAPHONE, "📢")} 𝐂𝐡𝐚𝐧𝐧𝐞𝐥: {h(channel_name)}\n'
+            f'{ce(E_STATS, "📊")} 𝐓𝐨𝐝𝐚𝐲 {label_title}: <b>#{counts["daily"]}</b>\n'
+            f'{ce(E_CALENDAR, "📅")} 𝐌𝐨𝐧𝐭𝐡𝐥𝐲 {label_title}: <b>#{counts["monthly"]}</b>\n'
+            f'{ce(E_TROPHY, "🏆")} 𝐋𝐢𝐟𝐞𝐭𝐢𝐦𝐞 {label_title}: <b>#{counts["lifetime"]}</b>\n'
+            f'{ce(E_DIAMOND, "💎")} 𝐓𝐨𝐭𝐚𝐥 𝐒𝐚𝐯𝐞𝐝 𝐔𝐬𝐞𝐫𝐬: <b>{total_saved}</b> (Blocked: <b>{blocked_cnt}</b>)\n'
+            f'{ce(E_CLOCK, "🕐")} 𝐓𝐢𝐦𝐞: <b>{h(current_time)}</b>\n'
+            f'{ce(E_LIGHTNING, "📱")} 𝐒𝐨𝐮𝐫𝐜𝐞: <b>{h(source_action)}</b>\n'
+            f"━━━━━━•❅•°•❈•°•❅•━━━━━━\n"
+            f'{ce(E_DIAMOND, "💎")} 𝐁𝐨𝐭: {h(BOT_USERNAME)} {ce(E_HEART, "❤️")}'
         )
 
         markup = types.InlineKeyboardMarkup(row_width=1)
@@ -600,7 +710,7 @@ def send_data_to_log_channel(message, source_action: str):
 
         bot.send_message(
             chat_id=LOG_CHANNEL_ID,
-            text=log_msg + f"\n\n{ce(E_WARN_RED, '⚠️')} <b>No Profile Photo</b>",
+            text=log_msg + "\n\n⚠️ 𝐔𝐒𝐄𝐑 𝐇𝐀𝐒 𝐍𝐎 𝐏𝐑𝐎𝐅𝐈𝐋𝐄 𝐏𝐇𝐎𝐓𝐎 ☠️",
             reply_markup=markup,
             parse_mode="HTML",
         )
@@ -615,28 +725,38 @@ def _is_admin(message) -> bool:
     return bool(message.from_user and ADMIN_USER_ID and message.from_user.id == ADMIN_USER_ID)
 
 
+def _build_stats_text() -> str:
+    st = get_full_activity_stats()
+    storage_mode = "Upstash Redis (Permanent)" if redis_enabled() else "Temporary (/tmp)"
+    err_line = f'\n{ce(E_WARN_RED, "⚠️")} <b>Error:</b> <code>{h(LAST_REDIS_ERROR)}</code>' if LAST_REDIS_ERROR else ""
+    return (
+        f'{ce(E_CROWN_TOP, "👑")} {h(BOT_NAME)} {ce(E_CROWN_TOP, "👑")}\n\n'
+        f'{ce(E_STAR_PURP, "📊")} <b>{h(BRAND_NAME)} BOT STATISTICS &amp; ANALYTICS</b> {ce(E_STAR_PURP, "📊")}\n\n'
+        f'{ce(E_DIAMOND, "💎")} 𝐏𝐄𝐑𝐌𝐀𝐍𝐄𝐍𝐓 𝐃𝐀𝐓𝐀𝐁𝐀𝐒𝐄\n'
+        f'{ce(E_PEOPLE, "👥")} <b>Saved Users (Permanent):</b> <code>{st["total_users"]}</code>\n'
+        f'{ce(E_WARN_RED, "🚫")} <b>Quarantined Blocked:</b> <code>{st["blocked_users"]}</code>\n'
+        f'{ce(E_LIGHTNING, "⚡")} <b>Total /start Users:</b> <code>{st["start_unique_users"]}</code>\n'
+        f'{ce(E_MEGAPHONE, "🎯")} <b>Total Join Users:</b> <code>{st["join_unique_users"]}</code>\n'
+        f'{ce(E_BELL, "🔔")} <b>Active Alerts Users:</b> <code>{st["alerts_active_users"]}</code>\n\n'
+        f'{ce(E_CALENDAR, "📅")} 𝐃𝐀𝐈𝐋𝐘 ({h(st["day_str"])} PKT)\n'
+        f'• <b>/start:</b> <code>{st["start_daily"]}</code>  |  <b>Join Requests:</b> <code>{st["join_daily"]}</code>\n\n'
+        f'{ce(E_STAR_PURP, "🗓")} 𝐌𝐎𝐍𝐓𝐇𝐋𝐘 ({h(st["month_str"])})\n'
+        f'• <b>/start:</b> <code>{st["start_monthly"]}</code>  |  <b>Join Requests:</b> <code>{st["join_monthly"]}</code>\n\n'
+        f'{ce(E_TROPHY, "🏆")} 𝐋𝐈𝐅𝐄𝐓𝐈𝐌𝐄 (𝐀𝐋𝐋-𝐓𝐈𝐌𝐄)\n'
+        f'• <b>/start:</b> <code>{st["start_lifetime"]}</code>  |  <b>Join Requests:</b> <code>{st["join_lifetime"]}</code>\n'
+        f'• <b>Auto-Posts Sent:</b> <code>{st["channel_posts_sent"]}</code>\n\n'
+        f'{ce(E_SHIELD, "🛡")} <b>Storage:</b> <b>{h(storage_mode)}</b>{err_line}\n'
+        f'{ce(E_FIRE, "🔥")} <b>Status:</b> <b>Online &amp; Permanent</b>'
+    )
+
+
 @bot.message_handler(commands=["stats"])
 def stats_command(message):
     if not _is_admin(message):
         return
-    total_users = len(get_all_registered_users())
-    blocked_users = len(get_blocked_users())
-    delivered_est = max(0, total_users - blocked_users)
-    req_cnt = get_next_request_count() - 1
-    storage_mode = "Upstash Redis (Permanent)" if (UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN) else "Memory Fallback"
-    now_pkt = get_pkt_now("%Y-%m-%d PKT")
-    txt = (
-        f"{ce(E_TROPHY, '🏆')} <b>BOT STATISTICS &amp; ANALYTICS</b> {ce(E_TROPHY, '🏆')}\n\n"
-        f"{ce(E_DIAMOND, '💎')} <b>PERMANENT DATABASE</b>\n"
-        f"• Saved Users: <code>{total_users}</code>\n"
-        f"• Blocked Users: <code>{blocked_users}</code>\n"
-        f"• Reachable Users: <code>{delivered_est}</code>\n"
-        f"• Activity Counter: <code>#{req_cnt}</code>\n\n"
-        f"{ce(E_CALENDAR, '🗓️')} <b>DATE:</b> <code>{h(now_pkt)}</code>\n"
-        f"{ce(E_SHIELD, '🛡️')} <b>Storage:</b> <b>{h(storage_mode)}</b>\n"
-        f"{ce(E_FIRE, '🔥')} <b>Status:</b> <b>Online &amp; Active</b>"
-    )
-    bot.send_message(message.chat.id, txt, parse_mode="HTML")
+    kb = types.InlineKeyboardMarkup()
+    kb.add(make_btn("𝐑𝐄𝐅𝐑𝐄𝐒𝐇 𝐒𝐓𝐀𝐓𝐒", style="primary", icon_id=E_ROCKET, callback_data="admin_refresh_stats"))
+    bot.send_message(message.chat.id, _build_stats_text(), reply_markup=kb, parse_mode="HTML")
 
 
 @bot.message_handler(commands=["reset_blocked"])
@@ -646,7 +766,7 @@ def reset_blocked_command(message):
     restored = reset_blocked_users()
     bot.send_message(
         message.chat.id,
-        f"{ce(E_CHECK_OK, '✅')} <b>Restored</b> <code>{restored}</code> <b>blocked users.</b>",
+        f'{ce(E_CHECK_OK, "✅")} <b>Restored</b> <code>{restored}</code> <b>blocked users back to active list.</b>',
         parse_mode="HTML",
     )
 
@@ -664,11 +784,13 @@ def set_hook_command(message):
         )
         bot.send_message(
             message.chat.id,
-            f"{ce(E_CHECK_OK, '✅')} <b>Webhook Updated:</b> <code>{h(target_url)}</code>\n<b>Result:</b> <code>{ok}</code>",
+            f'{ce(E_CHECK_OK, "✅")} <b>{h(BRAND_NAME)} Webhook Updated!</b>\n'
+            f'<b>URL:</b> <code>{h(target_url)}</code>\n'
+            f'<b>Result:</b> <code>{ok}</code>',
             parse_mode="HTML",
         )
     except Exception as e:
-        bot.send_message(message.chat.id, f"{ce(E_WARN_RED, '⚠️')} <b>Webhook Error:</b> <code>{h(e)}</code>", parse_mode="HTML")
+        bot.send_message(message.chat.id, f'{ce(E_WARN_RED, "❌")} <b>Webhook Error:</b> <code>{h(e)}</code>', parse_mode="HTML")
 
 
 # ==========================================
@@ -677,7 +799,7 @@ def set_hook_command(message):
 @bot.message_handler(commands=["start"])
 def send_welcome(message):
     setup_bot_commands()
-    send_data_to_log_channel(message, "Bot /start Command")
+    send_data_to_log_channel(message, "Bot /start Command", source_tag="start")
     user_id = message.from_user.id
     user_name = message.from_user.first_name if message.from_user.first_name else "User"
 
@@ -704,7 +826,7 @@ def send_welcome(message):
 @bot.message_handler(commands=["channel"])
 def channel_command(message):
     setup_bot_commands()
-    send_data_to_log_channel(message, "Bot /channel Command")
+    send_data_to_log_channel(message, "Bot /channel Command", source_tag="interaction")
     markup = types.InlineKeyboardMarkup()
     markup.add(make_btn("📢 𝐉𝐎𝐈𝐍 𝐌.𝐊 𝐎𝐅𝐅𝐈𝐂𝐈𝐀𝐋 𝐂𝐇𝐀𝐍𝐍𝐄𝐋", style="success", icon_id=E_MEGAPHONE, url=CHANNEL_INVITE_LINK))
     text = (
@@ -718,7 +840,7 @@ def channel_command(message):
 @bot.message_handler(commands=["contact"])
 def contact_command(message):
     setup_bot_commands()
-    send_data_to_log_channel(message, "Bot /contact Command")
+    send_data_to_log_channel(message, "Bot /contact Command", source_tag="interaction")
     markup = types.InlineKeyboardMarkup()
     markup.add(make_btn("💬 𝐂𝐎𝐍𝐓𝐀𝐂𝐓 𝐌.𝐊 𝐎𝐖𝐍𝐄𝐑 👑", style="danger", icon_id=E_CROWN_VIP, url=OWNER_CONTACT))
     text = (
@@ -734,6 +856,16 @@ def handle_callbacks(call):
     user_name = call.from_user.first_name if call.from_user.first_name else "User"
     chat_id = call.message.chat.id
     message_id = call.message.message_id
+
+    if call.data == "admin_refresh_stats" and user_id == ADMIN_USER_ID:
+        bot.answer_callback_query(call.id, "Refreshed!")
+        kb = types.InlineKeyboardMarkup()
+        kb.add(make_btn("𝐑𝐄𝐅𝐑𝐄𝐒𝐇 𝐒𝐓𝐀𝐓𝐒", style="primary", icon_id=E_ROCKET, callback_data="admin_refresh_stats"))
+        try:
+            bot.edit_message_text(_build_stats_text(), chat_id, message_id, reply_markup=kb, parse_mode="HTML")
+        except Exception:
+            pass
+        return
 
     if call.data == "check_join":
         if verify_user_membership(user_id):
@@ -755,7 +887,7 @@ def handle_callbacks(call):
         bot.answer_callback_query(call.id)
         prompt_msg = (
             f"{ce(E_SKULL, '🎮')} <b>Gaming Pro Auto-Decor Selected!</b>\n\n"
-            f"✍️ <b>Please write your text in English</b> (name, clan, or tag). I will generate <b>20 different gaming styles</b> so you can copy each one separately."
+            f"✍️ <b>Please write your text in English</b> (name, clan, or tag). I will send <b>20 different gaming styles</b> one by one so you can copy each one separately."
         )
         markup = types.InlineKeyboardMarkup()
         markup.add(make_btn("🔙 𝑹𝒆𝒕𝒖𝒓𝒏 𝒕𝒐 𝑴𝒂𝒊𝒏 𝑴𝒆𝒏𝒖", style="danger", icon_id=E_CROSS_RED, callback_data="main_menu"))
@@ -766,7 +898,7 @@ def handle_callbacks(call):
         bot.answer_callback_query(call.id)
         prompt_msg = (
             f"{ce(E_CROWN_TOP, '✨')} <b>Stylish Auto-Decor Selected!</b>\n\n"
-            f"✍️ <b>Please write your text in English</b> (bio, title, or quote). I will generate <b>20 different stylish styles</b> so you can copy each one separately."
+            f"✍️ <b>Please write your text in English</b> (bio, title, or quote). I will send <b>20 different stylish styles</b> one by one so you can copy each one separately."
         )
         markup = types.InlineKeyboardMarkup()
         markup.add(make_btn("🔙 𝑹𝒆𝒕𝒖𝒓𝒏 𝒕𝒐 𝑴𝒂𝒊𝒏 𝑴𝒆𝒏𝒖", style="danger", icon_id=E_CROSS_RED, callback_data="main_menu"))
@@ -787,7 +919,7 @@ def handle_callbacks(call):
             f"━━━━━━━━━━━━━━━━━━━━━━━━━━"
         )
         markup = types.InlineKeyboardMarkup()
-        markup.add(make_btn("📢 𝐌.𝐊 𝐎𝐅𝐅𝐈𝐂𝐈𝐀𝐋 𝐂𝐇𝐀𝐍𝐍𝐄𝐋", style="success", icon_id=E_MEGAPHONE, url=CHANNEL_INVITE_LINK))
+        markup.add(make_btn("🔙 𝑹𝒆𝒕𝒖𝒓𝒏 𝒕𝒐 𝑴𝒂𝒊𝒏 𝑴𝒆𝒏𝒖", style="danger", icon_id=E_CROSS_RED, callback_data="main_menu"))
         try:
             bot.edit_message_text(acc_text, chat_id, message_id, reply_markup=markup, parse_mode="HTML")
         except Exception:
@@ -797,13 +929,13 @@ def handle_callbacks(call):
         bot.answer_callback_query(call.id)
         bookmarks = get_user_bookmarks(user_id)
         if not bookmarks:
-            txt = f"{ce(E_BOOKMARK, '🔖')} 𝐒𝐀𝐕𝐄𝐃 𝐅𝐎𝐍𝐓 𝐁𝐎𝐎𝐊𝐌𝐀𝐑𝐊𝐒\n━━━━━━━━━━━━━━━━━━━━━━\n\n{ce(E_GLOBE, '🌐')} <b>No saved fonts yet.</b>"
+            txt = f"{ce(E_BOOKMARK, '🔖')} 𝐒𝐀𝐕𝐄𝐃 𝐅𝐎𝐍𝐓 𝐁𝐎𝐎𝐊𝐌𝐀𝐑𝐊𝐒\n━━━━━━━━━━━━━━━━━━━━━━\n\n<b>No saved fonts yet.</b>"
         else:
             txt = f"{ce(E_BOOKMARK, '🔖')} 𝐒𝐀𝐕𝐄𝐃 𝐅𝐎𝐍𝐓 𝐁𝐎𝐎𝐊𝐌𝐀𝐑𝐊𝐒\n━━━━━━━━━━━━━━━━━━━━━━\n\n"
             for name, sample, dt in bookmarks:
                 txt += f"{ce(E_STAR_PURP, '🌟')} {h(name)} (<b>{h(dt)}</b>):\n<code>{h(sample)}</code>\n\n"
         markup = types.InlineKeyboardMarkup()
-        markup.add(make_btn("📢 𝐌.𝐊 𝐎𝐅𝐅𝐈𝐂𝐈𝐀𝐋 𝐂𝐇𝐀𝐍𝐍𝐄𝐋", style="success", icon_id=E_MEGAPHONE, url=CHANNEL_INVITE_LINK))
+        markup.add(make_btn("🔙 𝑹𝒆𝒕𝒖𝒓𝒏 𝒕𝒐 𝑴𝒂𝒊𝒏 𝑴𝒆𝒏𝒖", style="danger", icon_id=E_CROSS_RED, callback_data="main_menu"))
         try:
             bot.edit_message_text(txt, chat_id, message_id, reply_markup=markup, parse_mode="HTML")
         except Exception:
@@ -813,27 +945,17 @@ def handle_callbacks(call):
         bot.answer_callback_query(call.id)
         rows = get_user_history(user_id)
         if not rows:
-            txt = f"{ce(E_CLIPBOARD, '📋')} 𝐀𝐂𝐓𝐈𝐕𝐈𝐓𝐘 𝐇𝐈𝐒𝐓𝐎𝐑𝐘\n━━━━━━━━━━━━━━━━━━━━━━\n\n{ce(E_CALENDAR, '🗓️')} <b>Your activity history is empty.</b>"
+            txt = f"{ce(E_CLIPBOARD, '📋')} 𝐀𝐂𝐓𝐈𝐕𝐈𝐓𝐘 𝐇𝐈𝐒𝐓𝐎𝐑𝐘\n━━━━━━━━━━━━━━━━━━━━━━\n\n<b>Your activity history is empty.</b>"
         else:
             txt = f"{ce(E_CLIPBOARD, '📋')} 𝐂𝐇𝐑𝐎𝐍𝐎𝐋𝐎𝐆𝐈𝐂𝐀𝐋 𝐀𝐂𝐓𝐈𝐕𝐈𝐓𝐘 𝐇𝐈𝐒𝐓𝐎𝐑𝐘\n━━━━━━━━━━━━━━━━━━━━━━\n\n"
             for act, payload, ts in rows:
                 txt += f"{ce(E_LIGHTNING, '⚡')} {h(act)} [<b>{h(ts)}</b>]:\n<code>{h(payload)}</code>\n\n"
         markup = types.InlineKeyboardMarkup()
-        markup.add(make_btn("📢 𝐌.𝐊 𝐎𝐅𝐅𝐈𝐂𝐈𝐀𝐋 𝐂𝐇𝐀𝐍𝐍𝐄𝐋", style="success", icon_id=E_MEGAPHONE, url=CHANNEL_INVITE_LINK))
+        markup.add(make_btn("🔙 𝑹𝒆𝒕𝒖𝒓𝒏 𝒕𝒐 𝑴𝒂𝒊𝒏 𝑴𝒆𝒏𝒖", style="danger", icon_id=E_CROSS_RED, callback_data="main_menu"))
         try:
             bot.edit_message_text(txt, chat_id, message_id, reply_markup=markup, parse_mode="HTML")
         except Exception:
             bot.send_message(chat_id, txt, reply_markup=markup, parse_mode="HTML")
-
-    elif call.data.startswith("bookmark_save_"):
-        font_key = call.data.replace("bookmark_save_", "", 1)
-        font_name = FONTS.get(font_key, {}).get("name", "𝐂𝐮𝐬𝐭𝐨𝐦 𝐅𝐨𝐧𝐭")
-        last_item = last_generated_font.get(user_id)
-        if last_item and last_item.get("converted_text"):
-            save_font_bookmark(user_id, last_item.get("font_name", font_name), last_item["converted_text"])
-        else:
-            save_font_bookmark(user_id, font_name, font_name)
-        bot.answer_callback_query(call.id, "💾 Font saved to your VIP Bookmarks!", show_alert=True)
 
     elif call.data in FONTS:
         font_name = FONTS[call.data]["name"]
@@ -844,7 +966,7 @@ def handle_callbacks(call):
             f"{ce(E_CHAT, '💬')} <b>Please enter your text in English here for instant conversion!</b>"
         )
         markup = types.InlineKeyboardMarkup()
-        markup.add(make_btn("📢 𝐌.𝐊 𝐎𝐅𝐅𝐈𝐂𝐈𝐀𝐋 𝐂𝐇𝐀𝐍𝐍𝐄𝐋", style="success", icon_id=E_MEGAPHONE, url=CHANNEL_INVITE_LINK))
+        markup.add(make_btn("🔙 𝑹𝒆𝒕𝒖𝒓𝒏 𝒕𝒐 𝑴𝒂𝒊𝒏 𝑴𝒆𝒏𝒖", style="danger", icon_id=E_CROSS_RED, callback_data="main_menu"))
         bot.send_message(chat_id, prompt_msg, reply_markup=markup, parse_mode="HTML")
 
 
@@ -899,10 +1021,8 @@ def generate_font_text(message):
     font_key = user_data["selected_font"]
     input_text = message.text
 
-    markup = types.InlineKeyboardMarkup(row_width=1)
-    markup.add(
-        make_btn("📢 𝐌.𝐊 𝐎𝐅𝐅𝐈𝐂𝐈𝐀𝐋 𝐂𝐇𝐀𝐍𝐍𝐄𝐋", style="success", icon_id=E_MEGAPHONE, url=CHANNEL_INVITE_LINK),
-    )
+    ch_markup = types.InlineKeyboardMarkup(row_width=1)
+    ch_markup.add(make_btn("📢 𝐌.𝐊 𝐎𝐅𝐅𝐈𝐂𝐈𝐀𝐋 𝐂𝐇𝐀𝐍𝐍𝐄𝐋", style="success", icon_id=E_MEGAPHONE, url=CHANNEL_INVITE_LINK))
 
     if font_key in ("gaming_decor", "stylish_decor"):
         if font_key == "gaming_decor":
@@ -912,17 +1032,17 @@ def generate_font_text(message):
             font_name = "✨ 𝐒𝐭𝐲𝐥𝐢𝐬𝐡 𝐀𝐮𝐭𝐨 𝐃𝐞𝐜𝐨𝐫"
             items = build_stylish_decor_list(input_text)
 
-        lines_html = "\n".join(f"<b>{idx:02d}.</b> <code>{h(val)}</code>" for idx, (_, val) in enumerate(items, 1))
         log_activity_enterprise(user_id, f"Generated 20x: {font_name}", items[0][1][:35])
         save_font_bookmark(user_id, font_name, items[0][1])
         last_generated_font[user_id] = {"font_name": font_name, "converted_text": items[0][1]}
 
-        response = (
-            f"{ce(E_FIRE, '🔥')} <b>20 Styles —</b> {h(font_name)} {ce(E_FIRE, '🔥')}\n"
-            f"<i>Tap any style below to copy individually:</i>\n\n"
-            f"{lines_html}\n\n"
-            f"{ce(E_CROWN_TOP, '👑')} <b>Branded By:</b> <a href=\"{h(OWNER_CONTACT)}\">{h(BRAND_NAME)}</a>"
-        )
+        for idx, (label, val) in enumerate(items, 1):
+            msg_txt = (
+                f"<b>{idx:02d}. {h(label)}</b>\n"
+                f"<code>{h(val)}</code>"
+            )
+            kb = ch_markup if idx == len(items) else None
+            bot.send_message(message.chat.id, msg_txt, reply_markup=kb, parse_mode="HTML", disable_web_page_preview=True)
     else:
         font_name = FONTS[font_key]["name"]
         converted_text = apply_font(input_text, font_key)
@@ -935,9 +1055,9 @@ def generate_font_text(message):
             f"<code>{h(converted_text)}</code>\n\n"
             f"{ce(E_CROWN_TOP, '👑')} <b>Branded By:</b> <a href=\"{h(OWNER_CONTACT)}\">{h(BRAND_NAME)}</a>"
         )
+        bot.send_message(message.chat.id, response, reply_markup=ch_markup, parse_mode="HTML", disable_web_page_preview=True)
 
     user_state[user_id] = None
-    bot.send_message(message.chat.id, response, reply_markup=markup, parse_mode="HTML", disable_web_page_preview=True)
 
 
 # ==========================================
@@ -961,17 +1081,18 @@ def _deliver_to_users(from_chat_id: int, message_id: int, reply_markup=None):
             else:
                 failed += 1
             print(f"Forward error to user {uid}: {ex}")
-    return len(users), delivered, len(get_blocked_users()), failed
+    return {"total_saved": len(users), "delivered": delivered, "newly_blocked": len(get_blocked_users()), "failed": failed}
 
 
-def _format_bcast_report(label: str, total: int, delivered: int, blocked_cnt: int, failed: int) -> str:
+def _build_bcast_report(channel_title: str, res: dict) -> str:
+    failed_total = int(res.get("failed", 0)) + int(res.get("newly_blocked", 0))
     return (
-        f"{ce(E_CHECK_OK, '✅')} <b>Channel Auto-Broadcast Delivered!</b>\n\n"
-        f"{ce(E_MEGAPHONE, '📣')} <b>Channel:</b> {h(label)}\n"
-        f"{ce(E_DIAMOND, '💎')} <b>Total Saved Users:</b> <code>{total}</code>\n"
-        f"{ce(E_ROCKET, '🚀')} <b>Delivered:</b> <code>{delivered}</code>\n"
-        f"{ce(E_WARN_RED, '🚫')} <b>Blocked/Failed:</b> <code>{blocked_cnt + failed}</code> "
-        f"(Blocked: <code>{blocked_cnt}</code>, Failed: <code>{failed}</code>)"
+        f'{ce(E_CROWN_TOP, "👑")} {h(BOT_NAME)} {ce(E_CROWN_TOP, "👑")}\n\n'
+        f'{ce(E_CHECK_OK, "✅")} <b>{h(BRAND_NAME)} Auto-Broadcast Delivered!</b>\n'
+        f'{ce(E_MEGAPHONE, "📢")} <b>Channel:</b> {h(channel_title)}\n'
+        f'{ce(E_PEOPLE, "👥")} <b>Total Saved Users:</b> <code>{res["total_saved"]}</code>\n'
+        f'{ce(E_PLANE, "📨")} <b>Delivered:</b> <code>{res["delivered"]}</code>\n'
+        f'{ce(E_WARN_RED, "❌")} <b>Blocked/Failed:</b> <code>{failed_total}</code>'
     )
 
 
@@ -985,29 +1106,22 @@ def _format_bcast_report(label: str, total: int, delivered: int, blocked_cnt: in
 def broadcast_posts(message):
     try:
         chat_id = int(message.chat.id)
+        title = message.chat.title or BOT_NAME
         if chat_id == BROADCAST_CHANNEL_PLAIN_ID:
-            total, delivered, blocked_cnt, failed = _deliver_to_users(chat_id, message.message_id, reply_markup=None)
+            res = _deliver_to_users(chat_id, message.message_id, reply_markup=None)
             increment_bcast_count()
             if ADMIN_USER_ID:
-                bot.send_message(
-                    ADMIN_USER_ID,
-                    _format_bcast_report("Plain Broadcast", total, delivered, blocked_cnt, failed),
-                    parse_mode="HTML",
-                )
+                bot.send_message(ADMIN_USER_ID, _build_bcast_report(title, res), parse_mode="HTML")
         elif chat_id == BROADCAST_CHANNEL_FIXED_ID:
             fixed_kb = types.InlineKeyboardMarkup(row_width=2)
             fixed_kb.add(
                 make_btn("👑 𝐂𝐎𝐍𝐓𝐀𝐂𝐓 𝐎𝐖𝐍𝐄𝐑", style="danger", icon_id=E_CROWN_VIP, url=OWNER_CONTACT),
                 make_btn("🚀 𝐒𝐓𝐀𝐑𝐓 𝐓𝐇𝐄 𝐁𝐎𝐓", style="success", icon_id=E_ROCKET, url=BOT_START_URL),
             )
-            total, delivered, blocked_cnt, failed = _deliver_to_users(chat_id, message.message_id, reply_markup=fixed_kb)
+            res = _deliver_to_users(chat_id, message.message_id, reply_markup=fixed_kb)
             increment_bcast_count()
             if ADMIN_USER_ID:
-                bot.send_message(
-                    ADMIN_USER_ID,
-                    _format_bcast_report("Fixed Broadcast", total, delivered, blocked_cnt, failed),
-                    parse_mode="HTML",
-                )
+                bot.send_message(ADMIN_USER_ID, _build_bcast_report(title, res), parse_mode="HTML")
         elif chat_id == BROADCAST_CHANNEL_ASK_ID and ADMIN_USER_ID:
             draft_id = f"d{int(message.message_id)}"
             save_pending_draft(draft_id, {"from_chat_id": chat_id, "message_id": int(message.message_id)})
@@ -1015,8 +1129,10 @@ def broadcast_posts(message):
             kb.add(make_btn("❌ 𝐂𝐀𝐍𝐂𝐄𝐋 𝐃𝐑𝐀𝐅𝐓", style="danger", icon_id=E_CROSS_RED, callback_data=f"bcast3_cancel:{draft_id}"))
             bot.send_message(
                 ADMIN_USER_ID,
-                f"{ce(E_BELL, '🔔')} <b>Ask Broadcast Pending</b> (<code>{draft_id}</code>)\n"
-                f"Reply mein buttons bhejein:\n<code>Btn1: Channel | {h(CHANNEL_INVITE_LINK)} | green\nBtn2: Owner | {h(OWNER_CONTACT)} | red</code>",
+                f'{ce(E_CROWN_TOP, "👑")} {h(BOT_NAME)} {ce(E_CROWN_TOP, "👑")}\n\n'
+                f'{ce(E_BELL, "🔔")} <b>{h(BRAND_NAME)} Broadcast 3 Pending Draft</b> (<code>{draft_id}</code>)\n'
+                f'{ce(E_MEGAPHONE, "📢")} <b>Channel:</b> {h(title)}\n\n'
+                f'Reply mein buttons bhejein:\n<code>Btn1: Channel | {h(CHANNEL_INVITE_LINK)} | green\nBtn2: Owner | {h(OWNER_CONTACT)} | red</code>',
                 reply_markup=kb,
                 parse_mode="HTML",
             )
