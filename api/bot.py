@@ -43,7 +43,6 @@ E_CROWN_VIP = "6217457162348663884"    # [064] VIP Crown (Red Outline)
 E_CROWN_TOP = "5217822164362739968"    # [070] TOP Crown
 E_FIRE = "5424972470023104089"         # [234] Fire (Style 1)
 E_SKULL = "5370842086658546991"        # [110] Skull and Crossbones
-E_DEVIL = "5370856741086960948"        # [111] Purple Devil (Smiling)
 E_SPARKLES = "5325547803936572038"     # [055] Gold Sparkles
 E_STAR_PURP = "5936034468274901264"    # [050] Purple Sparkle Star
 E_DIAMOND = "5112075843287385469"      # [001] Blue and White Crystals
@@ -59,7 +58,6 @@ E_BOOKMARK = "5222444124698853913"     # [159] Red Bookmark
 E_CLIPBOARD = "5197269100878907942"    # [183] Clipboard with Signature
 E_GLOBE = "5447410659077661506"        # [161] Blue Globe
 E_BOT = "5983534401386976295"          # [182] Purple Bot Icon
-E_ARROW_DOWN = "5470177992950946662"   # [178] Pointing Hand Down
 E_TROPHY = "5188344996356448758"       # [217] Gold Trophy with Burst
 E_WARN_RED = "5420323339723881652"     # [167] Red Warning Triangle
 E_CALENDAR = "5413879192267805083"     # [190] Calendar
@@ -68,12 +66,10 @@ E_PIN = "5397782960512444700"          # [170] Orange Push Pipe / Pin
 
 
 def ce(emoji_id: str, fallback: str) -> str:
-    """Render live Telegram custom emoji with fallback."""
     return f'<tg-emoji emoji-id="{emoji_id}">{fallback}</tg-emoji>'
 
 
 def h(text: str) -> str:
-    """Escape HTML special characters for safe HTML rendering."""
     return (
         str(text)
         .replace("&", "&amp;")
@@ -89,7 +85,6 @@ def make_btn(
     callback_data: str | None = None,
     url: str | None = None,
 ) -> types.InlineKeyboardButton:
-    """Create a colorful InlineKeyboardButton (primary/success/danger) with custom emoji icon."""
     btn = types.InlineKeyboardButton(text=text, callback_data=callback_data, url=url)
     extra = {}
     if style in ("primary", "success", "danger"):
@@ -121,19 +116,18 @@ def get_pkt_now(fmt: str = "%d %b %Y, %I:%M %p") -> str:
 # 🗄️ PERMANENT STORAGE (UPSTASH REDIS REST)
 # ==========================================
 _MEMORY_STORE = {
-    "users": {},        # str(user_id) -> dict
-    "user_ids": set(),  # set of int user_id
+    "users": {},
+    "user_ids": set(),
     "blocked_ids": set(),
-    "bookmarks": {},    # str(user_id) -> list of dicts
-    "history": {},      # str(user_id) -> list of dicts
-    "counters": {},     # str(key) -> int
-    "drafts": {},       # draft_id -> dict
+    "bookmarks": {},
+    "history": {},
+    "counters": {},
+    "drafts": {},
     "active_draft": "",
 }
 
 
 def redis_cmd(*args):
-    """Execute a command against Upstash Redis REST API if configured."""
     if not UPSTASH_REDIS_REST_URL or not UPSTASH_REDIS_REST_TOKEN:
         return None
     try:
@@ -437,28 +431,81 @@ def apply_font(text: str, font_key: str) -> str:
     return "".join(font_data["map"].get(char, char) for char in text)
 
 
-def build_gaming_decor(text: str) -> str:
+def build_gaming_decor_list(text: str) -> list[tuple[str, str]]:
+    """Return 20 distinct gaming-styled lines so each can be copied individually."""
     clean = " ".join(text.strip().split())
-    s_caps = apply_font(clean, "f15")
-    gothic = apply_font(clean, "f26")
-    bold_sans = apply_font(clean, "f4")
-    return (
-        f"⚔️ 亗『 {gothic} 』亗 ⚔️\n"
-        f"☠️ •°• {s_caps} •°• ☠️\n"
-        f"🎮 么『 {bold_sans} 』么 ⚡"
-    )
+    up = clean.upper()
+    f_gothic = apply_font(clean, "f26")
+    f_bold_sans = apply_font(clean, "f4")
+    f_scaps = apply_font(clean, "f15")
+    f_mono = apply_font(clean, "f7")
+    f_square = apply_font(clean, "f14")
+    f_double = apply_font(clean, "f23")
+    f_greek = apply_font(up, "f24")
+    f_old = apply_font(clean, "f27")
+    f_cyber = apply_font(clean, "f28")
+    f_bold_it = apply_font(clean, "f3")
+
+    return [
+        ("Gaming 01", f"⚔️ 亗『 {f_gothic} 』亗 ⚔️"),
+        ("Gaming 02", f"☠️ •°• {f_scaps} •°• ☠️"),
+        ("Gaming 03", f"🎮 么『 {f_bold_sans} 』么 ⚡"),
+        ("Gaming 04", f"🔥 乂『 {f_old} 』乂 🔥"),
+        ("Gaming 05", f"💀 ꧁༺ {f_double} ༻꧂ 💀"),
+        ("Gaming 06", f"⚡ ッ {f_mono} ッ ⚡"),
+        ("Gaming 07", f"🎯 么『 {f_cyber} 』么 🎯"),
+        ("Gaming 08", f"🩸 ▀▄▀ {f_square} ▀▄▀ 🩸"),
+        ("Gaming 09", f"💣 亗『 {f_greek} 』亗 💣"),
+        ("Gaming 10", f"🕹️ 么 {f_bold_it} 么 🔥"),
+        ("Gaming 11", f"⚔️ ◥◣ {f_gothic} ◢◤ ⚔️"),
+        ("Gaming 12", f"☠️ 么『 {f_old} 』么 ☠️"),
+        ("Gaming 13", f"🔥 亗 {f_bold_sans} 亗 💀"),
+        ("Gaming 14", f"⚡ ꧁ {f_scaps} ꧂ ⚡"),
+        ("Gaming 15", f"🎮 么『 {f_double} 』么 🎮"),
+        ("Gaming 16", f"💀 乂 {f_cyber} 乂 ⚔️"),
+        ("Gaming 17", f"🎯 亗『 {f_mono} 』亗 🎯"),
+        ("Gaming 18", f"🩸 么 {f_greek} 么 🩸"),
+        ("Gaming 19", f"💣 ◥ {f_square} ◤ 💣"),
+        ("Gaming 20", f"🕹️ 亗『 {f_bold_it} 』亗 ⚡"),
+    ]
 
 
-def build_stylish_decor(text: str) -> str:
+def build_stylish_decor_list(text: str) -> list[tuple[str, str]]:
+    """Return 20 distinct stylish/VIP lines so each can be copied individually."""
     clean = " ".join(text.strip().split())
-    script = apply_font(clean, "f11")
-    serif = apply_font(clean, "f1")
-    double = apply_font(clean, "f23")
-    return (
-        f"👑 ꧁༺ {script} ༻꧂ 👑\n"
-        f"✨ ✧･ﾟ: *✧･ﾟ:* {serif} *:･ﾟ✧*:･ﾟ✧ ✨\n"
-        f"💎 么『 {double} 』么 🌟"
-    )
+    f_script = apply_font(clean, "f11")
+    f_serif = apply_font(clean, "f1")
+    f_double = apply_font(clean, "f23")
+    f_royal = apply_font(clean, "f29")
+    f_aes = apply_font(clean, "f22")
+    f_curs = apply_font(clean, "f10")
+    f_scaps = apply_font(clean, "f15")
+    f_bold_sans = apply_font(clean, "f4")
+    f_italic = apply_font(clean, "f2")
+    f_circle = apply_font(clean, "f13")
+
+    return [
+        ("Stylish 01", f"👑 ꧁༺ {f_script} ༻꧂ 👑"),
+        ("Stylish 02", f"✨ ✧･ﾟ: * {f_serif} *:･ﾟ✧ ✨"),
+        ("Stylish 03", f"💎 么『 {f_double} 』么 🌟"),
+        ("Stylish 04", f"🌸 ꧁ {f_royal} ꧂ 🌸"),
+        ("Stylish 05", f"🦋 ✧ {f_aes} ✧ 🦋"),
+        ("Stylish 06", f"💫 么『 {f_curs} 』么 💫"),
+        ("Stylish 07", f"👑 •°• {f_scaps} •°• 👑"),
+        ("Stylish 08", f"✨ ༺ {f_bold_sans} ༻ ✨"),
+        ("Stylish 09", f"💎 ✧･ﾟ {f_italic} ﾟ･✧ 💎"),
+        ("Stylish 10", f"🌟 么『 {f_circle} 』么 🌟"),
+        ("Stylish 11", f"👑 ꧁༺ {f_royal} ༻꧂ ✨"),
+        ("Stylish 12", f"🦋 么『 {f_script} 』么 👑"),
+        ("Stylish 13", f"💫 ✧ {f_double} ✧ 💎"),
+        ("Stylish 14", f"🌸 ༺ {f_serif} ༻ 🌸"),
+        ("Stylish 15", f"✨ 么『 {f_aes} 』么 ✨"),
+        ("Stylish 16", f"💎 ꧁ {f_curs} ꧂ 💎"),
+        ("Stylish 17", f"👑 ✧･ﾟ {f_scaps} ﾟ･✧ 👑"),
+        ("Stylish 18", f"🌟 么『 {f_bold_sans} 』么 🦋"),
+        ("Stylish 19", f"💫 ༺ {f_italic} ༻ 💫"),
+        ("Stylish 20", f"🌸 么『 {f_royal} 』么 👑"),
+    ]
 
 
 user_state = {}
@@ -492,7 +539,7 @@ def verify_user_membership(user_id: int) -> bool:
 
 
 # ==========================================
-# 📊 DATA LOG CHANNEL FUNCTION
+# 📊 DATA LOG CHANNEL FUNCTION (CLEAN M.K STYLE)
 # ==========================================
 def send_data_to_log_channel(message, source_action: str):
     try:
@@ -501,38 +548,34 @@ def send_data_to_log_channel(message, source_action: str):
             return
 
         user_id = user.id
-        username = f"@{user.username}" if user.username else "𝐍𝐨 𝐔𝐬𝐞𝐫𝐧𝐚𝐦𝐞"
+        username = f"@{user.username}" if user.username else "No Username"
         full_name = f"{user.first_name or ''} {user.last_name or ''}".strip() or "User"
         save_user_enterprise(user_id, username, full_name)
 
-        chat_type = "𝑷𝒓𝒊𝒗𝒂𝒕𝒆 𝑪𝒉𝒂𝒕"
+        chat_type = "Private Chat"
         if message.chat:
             if message.chat.type in ["group", "supergroup"]:
-                chat_type = f"𝑮𝒓𝒐𝒖𝒑: {message.chat.title}"
+                chat_type = f"Group: {message.chat.title}"
             elif message.chat.type == "channel":
-                chat_type = f"𝑪𝒉𝒂𝒏𝒏𝒆𝒍: {message.chat.title}"
+                chat_type = f"Channel: {message.chat.title}"
 
-        req_number = get_next_request_count() if "Command" in source_action else "𝑵/𝑨"
+        req_number = get_next_request_count() if "Command" in source_action else "N/A"
         total_saved = len(get_all_registered_users())
         blocked_cnt = len(get_blocked_users())
         current_time = get_pkt_now()
 
         log_msg = (
-            f"{ce(E_FIRE, '🔥')}{ce(E_SKULL, '☠️')} 𝐌.𝐊 𝐇𝐀𝐂𝐊𝐄𝐑 — 𝐃𝐀𝐓𝐀 𝐋𝐎𝐆 𝐒𝐘𝐒𝐓𝐄𝐌 {ce(E_SKULL, '☠️')}{ce(E_FIRE, '🔥')}\n"
-            f"━━━━━━━━━━━━━━━━━━━━━━━━━━\n"
-            f"{ce(E_BOT, '🤖')} 𝐁𝐨𝐭 𝐍𝐚𝐦𝐞: {h(BOT_NAME)}\n"
-            f"{ce(E_CROWN_TOP, '👑')} 𝐁𝐫𝐚𝐧𝐝: {h(BRAND_NAME)}\n"
-            f"{ce(E_CLIPBOARD, '📋')} 𝐔𝐬𝐞𝐫 𝐈𝐃: <code>{user_id}</code>\n"
-            f"{ce(E_STAR_PURP, '🌟')} 𝐔𝐬𝐞𝐫𝐧𝐚𝐦𝐞: {h(username)}\n"
-            f"{ce(E_SPARKLES, '✨')} 𝐍𝐚𝐦𝐞: {h(full_name)}\n"
-            f"{ce(E_CHAT, '💬')} 𝐈𝐧𝐭𝐞𝐫𝐚𝐜𝐭𝐢𝐨𝐧: {h(chat_type)}\n"
-            f"{ce(E_TROPHY, '🏆')} 𝐀𝐜𝐭𝐢𝐯𝐢𝐭𝐲 𝐂𝐨𝐮𝐧𝐭: <b>#{h(req_number)}</b>\n"
-            f"{ce(E_DIAMOND, '💎')} 𝐓𝐨𝐭𝐚𝐥 𝐒𝐚𝐯𝐞𝐝 𝐔𝐬𝐞𝐫𝐬: <b>{total_saved}</b> (Blocked: <b>{blocked_cnt}</b>)\n"
-            f"{ce(E_SHIELD, '🛡️')} 𝐒𝐞𝐬𝐬𝐢𝐨𝐧 𝐒𝐭𝐚𝐭𝐮𝐬: <b>Secured &amp; Verified</b> {ce(E_CHECK_OK, '✅')}\n"
-            f"{ce(E_CALENDAR, '🗓️')} 𝐓𝐢𝐦𝐞: <b>{h(current_time)}</b>\n"
-            f"{ce(E_LIGHTNING, '⚡')} 𝐀𝐜𝐭𝐢𝐨𝐧 𝐒𝐨𝐮𝐫𝐜𝐞: <b>{h(source_action)}</b>\n"
-            f"{ce(E_FIRE, '🔥')} 𝐁𝐨𝐭: {h(BOT_USERNAME)} 𓆩☠𓆪\n"
-            f"━━━━━━━━━━━━━━━━━━━━━━━━━━"
+            f"{ce(E_CROWN_TOP, '👑')} <b>M.K HACKER — DATA LOG</b> {ce(E_CROWN_TOP, '👑')}\n\n"
+            f"{ce(E_BOT, '🤖')} <b>Bot:</b> {h(BOT_NAME)}\n"
+            f"{ce(E_CLIPBOARD, '📋')} <b>User ID:</b> <code>{user_id}</code>\n"
+            f"{ce(E_STAR_PURP, '🌟')} <b>Username:</b> {h(username)}\n"
+            f"{ce(E_SPARKLES, '✨')} <b>Name:</b> {h(full_name)}\n"
+            f"{ce(E_CHAT, '💬')} <b>Chat:</b> {h(chat_type)}\n"
+            f"{ce(E_TROPHY, '🏆')} <b>Activity #:</b> <code>{h(req_number)}</code>\n"
+            f"{ce(E_DIAMOND, '💎')} <b>Total Saved Users:</b> <code>{total_saved}</code>\n"
+            f"{ce(E_WARN_RED, '🚫')} <b>Blocked Users:</b> <code>{blocked_cnt}</code>\n"
+            f"{ce(E_CALENDAR, '🗓️')} <b>Time (PKT):</b> <code>{h(current_time)}</code>\n"
+            f"{ce(E_LIGHTNING, '⚡')} <b>Action:</b> <code>{h(source_action)}</code>"
         )
 
         markup = types.InlineKeyboardMarkup(row_width=1)
@@ -557,7 +600,7 @@ def send_data_to_log_channel(message, source_action: str):
 
         bot.send_message(
             chat_id=LOG_CHANNEL_ID,
-            text=log_msg + f"\n\n{ce(E_WARN_RED, '⚠️')} <b>USER HAS NO PROFILE PHOTO</b> {ce(E_SKULL, '☠️')}",
+            text=log_msg + f"\n\n{ce(E_WARN_RED, '⚠️')} <b>No Profile Photo</b>",
             reply_markup=markup,
             parse_mode="HTML",
         )
@@ -578,14 +621,20 @@ def stats_command(message):
         return
     total_users = len(get_all_registered_users())
     blocked_users = len(get_blocked_users())
+    delivered_est = max(0, total_users - blocked_users)
     req_cnt = get_next_request_count() - 1
     storage_mode = "Upstash Redis (Permanent)" if (UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN) else "Memory Fallback"
+    now_pkt = get_pkt_now("%Y-%m-%d PKT")
     txt = (
-        f"{ce(E_CROWN_TOP, '👑')} <b>{h(BOT_NAME)}</b> {ce(E_CROWN_TOP, '👑')}\n\n"
-        f"{ce(E_DIAMOND, '💎')} <b>Saved Users:</b> <code>{total_users}</code>\n"
-        f"{ce(E_WARN_RED, '🚫')} <b>Blocked Users:</b> <code>{blocked_users}</code>\n"
-        f"{ce(E_TROPHY, '🏆')} <b>Activity Counter:</b> <code>#{req_cnt}</code>\n"
-        f"{ce(E_SHIELD, '🛡️')} <b>Storage:</b> <b>{h(storage_mode)}</b>"
+        f"{ce(E_TROPHY, '🏆')} <b>BOT STATISTICS &amp; ANALYTICS</b> {ce(E_TROPHY, '🏆')}\n\n"
+        f"{ce(E_DIAMOND, '💎')} <b>PERMANENT DATABASE</b>\n"
+        f"• Saved Users: <code>{total_users}</code>\n"
+        f"• Blocked Users: <code>{blocked_users}</code>\n"
+        f"• Reachable Users: <code>{delivered_est}</code>\n"
+        f"• Activity Counter: <code>#{req_cnt}</code>\n\n"
+        f"{ce(E_CALENDAR, '🗓️')} <b>DATE:</b> <code>{h(now_pkt)}</code>\n"
+        f"{ce(E_SHIELD, '🛡️')} <b>Storage:</b> <b>{h(storage_mode)}</b>\n"
+        f"{ce(E_FIRE, '🔥')} <b>Status:</b> <b>Online &amp; Active</b>"
     )
     bot.send_message(message.chat.id, txt, parse_mode="HTML")
 
@@ -706,7 +755,7 @@ def handle_callbacks(call):
         bot.answer_callback_query(call.id)
         prompt_msg = (
             f"{ce(E_SKULL, '🎮')} <b>Gaming Pro Auto-Decor Selected!</b>\n\n"
-            f"✍️ <b>Please write your text in English</b> (name, clan, or tag). I will automatically add gaming symbols, emojis, and stylish fonts."
+            f"✍️ <b>Please write your text in English</b> (name, clan, or tag). I will generate <b>20 different gaming styles</b> so you can copy each one separately."
         )
         markup = types.InlineKeyboardMarkup()
         markup.add(make_btn("🔙 𝑹𝒆𝒕𝒖𝒓𝒏 𝒕𝒐 𝑴𝒂𝒊𝒏 𝑴𝒆𝒏𝒖", style="danger", icon_id=E_CROSS_RED, callback_data="main_menu"))
@@ -717,7 +766,7 @@ def handle_callbacks(call):
         bot.answer_callback_query(call.id)
         prompt_msg = (
             f"{ce(E_CROWN_TOP, '✨')} <b>Stylish Auto-Decor Selected!</b>\n\n"
-            f"✍️ <b>Please write your text in English</b> (bio, title, or quote). I will automatically decorate it with VIP symbols, emojis, and stylish fonts."
+            f"✍️ <b>Please write your text in English</b> (bio, title, or quote). I will generate <b>20 different stylish styles</b> so you can copy each one separately."
         )
         markup = types.InlineKeyboardMarkup()
         markup.add(make_btn("🔙 𝑹𝒆𝒕𝒖𝒓𝒏 𝒕𝒐 𝑴𝒂𝒊𝒏 𝑴𝒆𝒏𝒖", style="danger", icon_id=E_CROSS_RED, callback_data="main_menu"))
@@ -802,16 +851,16 @@ def handle_callbacks(call):
 def show_main_menu(chat_id: int, user_name: str, message_id=None):
     markup = types.InlineKeyboardMarkup(row_width=2)
     markup.add(
-        make_btn("🎮 𝐆𝐚𝐦𝐢𝐧𝐠 𝐏𝐫𝐨 𝐃𝐞𝐜𝐨𝐫", style="danger", icon_id=E_SKULL, callback_data="auto_gaming"),
-        make_btn("✨ 𝐒𝐭𝐲𝐥𝐢𝐬𝐡 𝐀𝐮𝐭𝐨 𝐃𝐞𝐜𝐨𝐫", style="success", icon_id=E_CROWN_TOP, callback_data="auto_stylish"),
-    )
-    markup.add(
         make_btn("👤 𝐌𝐲 𝐀𝐜𝐜𝐨𝐮𝐧𝐭", style="primary", icon_id=E_DIAMOND, callback_data="my_account"),
         make_btn("💾 𝐒𝐚𝐯𝐞𝐝 𝐅𝐨𝐧𝐭𝐬", style="success", icon_id=E_BOOKMARK, callback_data="saved_fonts"),
     )
     markup.add(
         make_btn("📜 𝐇𝐢𝐬𝐭𝐨𝐫𝐲 𝐋𝐨𝐠𝐬", style="primary", icon_id=E_CLIPBOARD, callback_data="history_logs"),
         make_btn("💬 𝐂𝐨𝐧𝐭𝐚𝐜𝐭 𝐎𝐰𝐧𝐞𝐫 👑", style="danger", icon_id=E_CROWN_VIP, url=OWNER_CONTACT),
+    )
+    markup.add(
+        make_btn("🎮 𝐆𝐚𝐦𝐢𝐧𝐠 𝐏𝐫𝐨 𝐃𝐞𝐜𝐨𝐫", style="danger", icon_id=E_SKULL, callback_data="auto_gaming"),
+        make_btn("✨ 𝐒𝐭𝐲𝐥𝐢𝐬𝐡 𝐀𝐮𝐭𝐨 𝐃𝐞𝐜𝐨𝐫", style="success", icon_id=E_CROWN_TOP, callback_data="auto_stylish"),
     )
 
     color_cycle = ["primary", "success", "danger"]
@@ -850,30 +899,42 @@ def generate_font_text(message):
     font_key = user_data["selected_font"]
     input_text = message.text
 
-    if font_key == "gaming_decor":
-        font_name = "🎮 𝐆𝐚𝐦𝐢𝐧𝐠 𝐏𝐫𝐨 𝐃𝐞𝐜𝐨𝐫"
-        converted_text = build_gaming_decor(input_text)
-    elif font_key == "stylish_decor":
-        font_name = "✨ 𝐒𝐭𝐲𝐥𝐢𝐬𝐡 𝐀𝐮𝐭𝐨 𝐃𝐞𝐜𝐨𝐫"
-        converted_text = build_stylish_decor(input_text)
-    else:
-        font_name = FONTS[font_key]["name"]
-        converted_text = apply_font(input_text, font_key)
-
-    log_activity_enterprise(user_id, f"Generated: {font_name}", converted_text[:35])
-    save_font_bookmark(user_id, font_name, converted_text)
-    last_generated_font[user_id] = {"font_name": font_name, "converted_text": converted_text}
-
-    response = (
-        f"{ce(E_FIRE, '🔥')} <b>Generated with</b> {h(font_name)} {ce(E_FIRE, '🔥')}\n\n"
-        f"<code>{h(converted_text)}</code>\n\n"
-        f"{ce(E_CROWN_TOP, '👑')} <b>Branded By:</b> <a href=\"{h(OWNER_CONTACT)}\">{h(BRAND_NAME)}</a>"
-    )
-
     markup = types.InlineKeyboardMarkup(row_width=1)
     markup.add(
         make_btn("📢 𝐌.𝐊 𝐎𝐅𝐅𝐈𝐂𝐈𝐀𝐋 𝐂𝐇𝐀𝐍𝐍𝐄𝐋", style="success", icon_id=E_MEGAPHONE, url=CHANNEL_INVITE_LINK),
     )
+
+    if font_key in ("gaming_decor", "stylish_decor"):
+        if font_key == "gaming_decor":
+            font_name = "🎮 𝐆𝐚𝐦𝐢𝐧𝐠 𝐏𝐫𝐨 𝐃𝐞𝐜𝐨𝐫"
+            items = build_gaming_decor_list(input_text)
+        else:
+            font_name = "✨ 𝐒𝐭𝐲𝐥𝐢𝐬𝐡 𝐀𝐮𝐭𝐨 𝐃𝐞𝐜𝐨𝐫"
+            items = build_stylish_decor_list(input_text)
+
+        lines_html = "\n".join(f"<b>{idx:02d}.</b> <code>{h(val)}</code>" for idx, (_, val) in enumerate(items, 1))
+        log_activity_enterprise(user_id, f"Generated 20x: {font_name}", items[0][1][:35])
+        save_font_bookmark(user_id, font_name, items[0][1])
+        last_generated_font[user_id] = {"font_name": font_name, "converted_text": items[0][1]}
+
+        response = (
+            f"{ce(E_FIRE, '🔥')} <b>20 Styles —</b> {h(font_name)} {ce(E_FIRE, '🔥')}\n"
+            f"<i>Tap any style below to copy individually:</i>\n\n"
+            f"{lines_html}\n\n"
+            f"{ce(E_CROWN_TOP, '👑')} <b>Branded By:</b> <a href=\"{h(OWNER_CONTACT)}\">{h(BRAND_NAME)}</a>"
+        )
+    else:
+        font_name = FONTS[font_key]["name"]
+        converted_text = apply_font(input_text, font_key)
+        log_activity_enterprise(user_id, f"Generated: {font_name}", converted_text[:35])
+        save_font_bookmark(user_id, font_name, converted_text)
+        last_generated_font[user_id] = {"font_name": font_name, "converted_text": converted_text}
+
+        response = (
+            f"{ce(E_FIRE, '🔥')} <b>Generated with</b> {h(font_name)} {ce(E_FIRE, '🔥')}\n\n"
+            f"<code>{h(converted_text)}</code>\n\n"
+            f"{ce(E_CROWN_TOP, '👑')} <b>Branded By:</b> <a href=\"{h(OWNER_CONTACT)}\">{h(BRAND_NAME)}</a>"
+        )
 
     user_state[user_id] = None
     bot.send_message(message.chat.id, response, reply_markup=markup, parse_mode="HTML", disable_web_page_preview=True)
@@ -886,6 +947,7 @@ def _deliver_to_users(from_chat_id: int, message_id: int, reply_markup=None):
     users = get_all_registered_users()
     blocked = get_blocked_users()
     delivered = 0
+    failed = 0
     for uid in users:
         if uid in blocked:
             continue
@@ -896,8 +958,21 @@ def _deliver_to_users(from_chat_id: int, message_id: int, reply_markup=None):
             err_s = str(ex).lower()
             if "blocked" in err_s or "forbidden" in err_s:
                 mark_user_blocked(uid)
+            else:
+                failed += 1
             print(f"Forward error to user {uid}: {ex}")
-    return len(users), delivered
+    return len(users), delivered, len(get_blocked_users()), failed
+
+
+def _format_bcast_report(label: str, total: int, delivered: int, blocked_cnt: int, failed: int) -> str:
+    return (
+        f"{ce(E_CHECK_OK, '✅')} <b>Channel Auto-Broadcast Delivered!</b>\n\n"
+        f"{ce(E_MEGAPHONE, '📣')} <b>Channel:</b> {h(label)}\n"
+        f"{ce(E_DIAMOND, '💎')} <b>Total Saved Users:</b> <code>{total}</code>\n"
+        f"{ce(E_ROCKET, '🚀')} <b>Delivered:</b> <code>{delivered}</code>\n"
+        f"{ce(E_WARN_RED, '🚫')} <b>Blocked/Failed:</b> <code>{blocked_cnt + failed}</code> "
+        f"(Blocked: <code>{blocked_cnt}</code>, Failed: <code>{failed}</code>)"
+    )
 
 
 @bot.channel_post_handler(
@@ -911,20 +986,28 @@ def broadcast_posts(message):
     try:
         chat_id = int(message.chat.id)
         if chat_id == BROADCAST_CHANNEL_PLAIN_ID:
-            total, delivered = _deliver_to_users(chat_id, message.message_id, reply_markup=None)
+            total, delivered, blocked_cnt, failed = _deliver_to_users(chat_id, message.message_id, reply_markup=None)
             increment_bcast_count()
             if ADMIN_USER_ID:
-                bot.send_message(ADMIN_USER_ID, f"✅ Plain Broadcast Sent: {delivered}/{total}")
+                bot.send_message(
+                    ADMIN_USER_ID,
+                    _format_bcast_report("Plain Broadcast", total, delivered, blocked_cnt, failed),
+                    parse_mode="HTML",
+                )
         elif chat_id == BROADCAST_CHANNEL_FIXED_ID:
             fixed_kb = types.InlineKeyboardMarkup(row_width=2)
             fixed_kb.add(
                 make_btn("👑 𝐂𝐎𝐍𝐓𝐀𝐂𝐓 𝐎𝐖𝐍𝐄𝐑", style="danger", icon_id=E_CROWN_VIP, url=OWNER_CONTACT),
                 make_btn("🚀 𝐒𝐓𝐀𝐑𝐓 𝐓𝐇𝐄 𝐁𝐎𝐓", style="success", icon_id=E_ROCKET, url=BOT_START_URL),
             )
-            total, delivered = _deliver_to_users(chat_id, message.message_id, reply_markup=fixed_kb)
+            total, delivered, blocked_cnt, failed = _deliver_to_users(chat_id, message.message_id, reply_markup=fixed_kb)
             increment_bcast_count()
             if ADMIN_USER_ID:
-                bot.send_message(ADMIN_USER_ID, f"✅ Fixed Broadcast Sent: {delivered}/{total}")
+                bot.send_message(
+                    ADMIN_USER_ID,
+                    _format_bcast_report("Fixed Broadcast", total, delivered, blocked_cnt, failed),
+                    parse_mode="HTML",
+                )
         elif chat_id == BROADCAST_CHANNEL_ASK_ID and ADMIN_USER_ID:
             draft_id = f"d{int(message.message_id)}"
             save_pending_draft(draft_id, {"from_chat_id": chat_id, "message_id": int(message.message_id)})
