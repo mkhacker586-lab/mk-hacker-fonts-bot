@@ -1388,3 +1388,6 @@ class handler(BaseHTTPRequestHandler):
         self.send_header("Content-type", "text/plain")
         self.end_headers()
         self.wfile.write(f"{BRAND_NAME} - {BOT_NAME} active".encode("utf-8"))
+
+
+app = handler
