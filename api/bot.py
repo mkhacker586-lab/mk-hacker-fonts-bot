@@ -72,6 +72,11 @@ E_CLOCK = "5440621591387980068"
 E_HEART = "5337080053119336309"
 E_PLANE = "6276295766172502413"
 
+CIRCLED_NUMS = [
+    "➊", "➋", "➌", "➍", "➎", "➏", "➐", "➑", "➒", "➓",
+    "⓫", "⓬", "⓭", "⓮", "⓯", "⓰", "⓱", "⓲", "⓳", "⓴",
+]
+
 SERIF_MAP = {
     "A": "𝐀", "B": "𝐁", "C": "𝐂", "D": "𝐃", "E": "𝐄", "F": "𝐅", "G": "𝐆", "H": "𝐇", "I": "𝐈",
     "J": "𝐉", "K": "𝐊", "L": "𝐋", "M": "𝐌", "N": "𝐍", "O": "𝐎", "P": "𝐏", "Q": "𝐐", "R": "𝐑",
@@ -1144,7 +1149,7 @@ def generate_font_text(message):
         save_font_bookmark(user_id, font_name, items[0])
         last_generated_font[user_id] = {"font_name": font_name, "converted_text": items[0]}
 
-        lines = "\n".join(f"{i + 1:02d}. {h(val)}" for i, val in enumerate(items))
+        lines = "\n".join(f"{CIRCLED_NUMS[i]} ┊ <code>{h(val)}</code>" for i, val in enumerate(items))
         msg_txt = (
             f"{ce(E_FIRE, '🔥')} <b>20 Styles — {h(font_name)}</b> {ce(E_FIRE, '🔥')}\n"
             f"<i>Tap any style below to copy individually:</i>\n\n"
