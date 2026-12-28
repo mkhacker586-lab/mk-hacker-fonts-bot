@@ -1,5 +1,6 @@
 import os
 import json
+import time
 import datetime
 import urllib.request
 from http.server import BaseHTTPRequestHandler
@@ -37,10 +38,12 @@ BRAND_NAME = os.environ.get("BRAND_NAME", "😈☠️ 𝗠.𝗞 𝗛𝗔𝗖𝗞
 BOT_NAME = os.environ.get("BOT_NAME", "😈😘么𝐌.𝐊 𝐇𝐀𝐂𝐊𝐄𝐑 𝐅𝐎𝐍𝐓'𝐒 𝐁𝐎𝐓么😘😈").strip()
 BOT_USERNAME = os.environ.get("BOT_USERNAME", "@MK_HACKER_FONTS_BOT").strip()
 BOT_START_URL = os.environ.get("BOT_START_URL", f"https://t.me/{BOT_USERNAME.lstrip('@')}?start=start").strip()
-USE_CUSTOM_EMOJI_TAGS = os.environ.get("USE_CUSTOM_EMOJI_TAGS", "0").strip() == "1"
+
+# Mode: "auto" (default), "1" (force custom), "0" (force normal)
+CUSTOM_EMOJI_MODE = os.environ.get("USE_CUSTOM_EMOJI_TAGS", "auto").strip().lower()
 
 # ==========================================
-# 🪄 CODEX PREMIUM EMOJI IDs
+# 🪄 CODEX PREMIUM EMOJI IDs (SYNCED)
 # ==========================================
 E_ROCKET = "5188481279963715781"
 E_CROWN_VIP = "6217457162348663884"
@@ -54,21 +57,21 @@ E_CHECK_OK = "5206607081334906820"
 E_CROSS_RED = "5210952531676504517"
 E_SIREN = "5395695537687123235"
 E_LOCK = "5296369303661067030"
-E_SHIELD = "5337080053119336309"
+E_SHIELD = "5251203410396458957"
 E_MEGAPHONE = "5424818078833715060"
 E_CHAT = "5443038326535759644"
 E_LIGHTNING = "5456140674028019486"
 E_BOOKMARK = "5222444124698853913"
 E_CLIPBOARD = "5197269100878907942"
 E_BOT = "5983534401386976295"
-E_TROPHY = "6267149259653518704"
+E_TROPHY = "5188344996356448758"
 E_WARN_RED = "5420323339723881652"
 E_CALENDAR = "5413879192267805083"
 E_BELL = "6264510702329797113"
 E_PIN = "5397782960512444700"
 E_PEOPLE = "5453957997418004470"
 E_STATS = "5231200819986047254"
-E_CLOCK = "5440621591387980068"
+E_CLOCK = "5958272262745365730"
 E_HEART = "5337080053119336309"
 E_PLANE = "6276295766172502413"
 
@@ -92,12 +95,6 @@ def to_serif(text: str) -> str:
     return "".join(SERIF_MAP.get(ch, ch) for ch in str(text))
 
 
-def ce(emoji_id: str, fallback: str) -> str:
-    if USE_CUSTOM_EMOJI_TAGS and emoji_id:
-        return f'<tg-emoji emoji-id="{emoji_id}">{fallback}</tg-emoji>'
-    return fallback
-
-
 def h(text: str) -> str:
     return (
         str(text)
@@ -111,6 +108,87 @@ def brand_text_html() -> str:
     return f'<a href="{h(BRAND_URL)}"><b>{h(BRAND_NAME)}</b></a>'
 
 
+# ==========================================
+# ✨ AUTO-FALLBACK PREMIUM / NORMAL EMOJI ENGINE
+# ==========================================
+_EMOJI_RUNTIME = {
+    "premium_ok": CUSTOM_EMOJI_MODE != "0",
+    "last_check": 0.0,
+}
+_EMOJI_TTL = 1800  # 30 min re-check
+
+
+def _read_cached_premium_flag():
+    if CUSTOM_EMOJI_MODE == "1":
+        return True
+    if CUSTOM_EMOJI_MODE == "0":
+        return False
+    now = time.time()
+    if now - _EMOJI_RUNTIME["last_check"] < _EMOJI_TTL:
+        return _EMOJI_RUNTIME["premium_ok"]
+    try:
+        res = redis_cmd("GET", f"{BOT_KEY_PREFIX}:premium_emoji_ok")
+        if res is not None:
+            flag = str(res).strip() == "1"
+            _EMOJI_RUNTIME["premium_ok"] = flag
+            _EMOJI_RUNTIME["last_check"] = now
+            return flag
+    except Exception:
+        pass
+    return _EMOJI_RUNTIME["premium_ok"]
+
+
+def _set_premium_flag(ok: bool):
+    if CUSTOM_EMOJI_MODE in ("0", "1"):
+        return
+    _EMOJI_RUNTIME["premium_ok"] = bool(ok)
+    _EMOJI_RUNTIME["last_check"] = time.time()
+    try:
+        redis_cmd("SETEX", f"{BOT_KEY_PREFIX}:premium_emoji_ok", str(_EMOJI_TTL), "1" if ok else "0")
+    except Exception:
+        pass
+
+
+def use_custom_emojis() -> bool:
+    if CUSTOM_EMOJI_MODE == "1":
+        return True
+    if CUSTOM_EMOJI_MODE == "0":
+        return False
+    return bool(_read_cached_premium_flag())
+
+
+def strip_custom_emoji_tags(html_text: str) -> str:
+    import re
+    return re.sub(r'<tg-emoji[^>]*>(.*?)</tg-emoji>', r'\1', html_text, flags=re.DOTALL)
+
+
+def ce(emoji_id: str, fallback: str) -> str:
+    if use_custom_emojis() and emoji_id:
+        return f'<tg-emoji emoji-id="{emoji_id}">{fallback}</tg-emoji>'
+    return fallback
+
+
+def _strip_btn_icons(markup):
+    if not markup or not hasattr(markup, "keyboard"):
+        return markup
+    for row in markup.keyboard:
+        for btn in row:
+            try:
+                if hasattr(btn, "icon_custom_emoji_id"):
+                    delattr(btn, "icon_custom_emoji_id")
+            except Exception:
+                pass
+            orig_to_dict = btn.to_dict
+
+            def _clean_dict(_self=btn, _orig=orig_to_dict):
+                d = _orig()
+                d.pop("icon_custom_emoji_id", None)
+                return d
+
+            btn.to_dict = _clean_dict
+    return markup
+
+
 def make_btn(
     text: str,
     style: str = "primary",
@@ -122,7 +200,7 @@ def make_btn(
     extra = {}
     if style in ("primary", "success", "danger"):
         extra["style"] = style
-    if icon_id and USE_CUSTOM_EMOJI_TAGS:
+    if icon_id and use_custom_emojis():
         extra["icon_custom_emoji_id"] = str(icon_id)
     for k, v in extra.items():
         try:
@@ -142,24 +220,61 @@ def make_btn(
 
 
 def send_html(chat_id: int, text: str, reply_markup=None):
-    return bot.send_message(
-        chat_id,
-        text,
-        reply_markup=reply_markup,
-        parse_mode="HTML",
-        disable_web_page_preview=True,
-    )
+    try:
+        msg = bot.send_message(
+            chat_id,
+            text,
+            reply_markup=reply_markup,
+            parse_mode="HTML",
+            disable_web_page_preview=True,
+        )
+        if "<tg-emoji" in text:
+            _set_premium_flag(True)
+        return msg
+    except Exception as e:
+        err = str(e).lower()
+        if any(k in err for k in ("emoji", "custom_emoji", "icon_custom_emoji", "entities", "parse")):
+            _set_premium_flag(False)
+            clean_txt = strip_custom_emoji_tags(text)
+            clean_kb = _strip_btn_icons(reply_markup)
+            return bot.send_message(
+                chat_id,
+                clean_txt,
+                reply_markup=clean_kb,
+                parse_mode="HTML",
+                disable_web_page_preview=True,
+            )
+        raise
 
 
 def edit_html(chat_id: int, message_id: int, text: str, reply_markup=None):
-    return bot.edit_message_text(
-        text,
-        chat_id,
-        message_id,
-        reply_markup=reply_markup,
-        parse_mode="HTML",
-        disable_web_page_preview=True,
-    )
+    try:
+        msg = bot.edit_message_text(
+            text,
+            chat_id,
+            message_id,
+            reply_markup=reply_markup,
+            parse_mode="HTML",
+            disable_web_page_preview=True,
+        )
+        if "<tg-emoji" in text:
+            _set_premium_flag(True)
+        return msg
+    except Exception as e:
+        err = str(e).lower()
+        if any(k in err for k in ("emoji", "custom_emoji", "icon_custom_emoji", "entities", "parse")):
+            _set_premium_flag(False)
+            clean_txt = strip_custom_emoji_tags(text)
+            clean_kb = _strip_btn_icons(reply_markup)
+            return bot.edit_message_text(
+                clean_txt,
+                chat_id,
+                message_id,
+                reply_markup=clean_kb,
+                parse_mode="HTML",
+                disable_web_page_preview=True,
+            )
+        raise
 
 
 def return_menu_markup() -> types.InlineKeyboardMarkup:
@@ -778,11 +893,13 @@ def send_data_to_log_channel(message, source_action: str, source_tag: str = "sta
         try:
             photos = bot.get_user_profile_photos(user_id=user_id, limit=1)
             if photos.total_count > 0:
+                cap = log_msg if use_custom_emojis() else strip_custom_emoji_tags(log_msg)
+                kb = markup if use_custom_emojis() else _strip_btn_icons(markup)
                 bot.send_photo(
                     chat_id=LOG_CHANNEL_ID,
                     photo=photos.photos[0][-1].file_id,
-                    caption=log_msg,
-                    reply_markup=markup,
+                    caption=cap,
+                    reply_markup=kb,
                     parse_mode="HTML",
                 )
                 return
@@ -804,6 +921,7 @@ def _is_admin(message) -> bool:
 def _build_stats_text() -> str:
     st = get_full_activity_stats()
     storage_mode = "Upstash Redis (Permanent)" if redis_enabled() else "Temporary (/tmp)"
+    emoji_mode = f"Auto ({'Premium Live' if use_custom_emojis() else 'Normal Fallback'})" if CUSTOM_EMOJI_MODE == "auto" else CUSTOM_EMOJI_MODE
     err_line = f'\n{ce(E_WARN_RED, "⚠️")} <b>Error:</b> Set UPSTASH_REDIS_REST_URL &amp; UPSTASH_REDIS_REST_TOKEN' if LAST_REDIS_ERROR else ""
     day_serif = to_serif(f"{st['day_str']} PKT")
     month_serif = to_serif(st["month_str"])
@@ -823,7 +941,8 @@ def _build_stats_text() -> str:
         f'{ce(E_TROPHY, "🏆")} 𝐋𝐈𝐅𝐄𝐓𝐈𝐌𝐄 (𝐀𝐋𝐋-𝐓𝐈𝐌𝐄)\n'
         f'• <b>/start:</b> <code>{st["start_lifetime"]}</code>  |  <b>Join Requests:</b> <code>{st["join_lifetime"]}</code>\n'
         f'• <b>Auto-Posts Sent:</b> <code>{st["channel_posts_sent"]}</code>\n\n'
-        f'{ce(E_SHIELD, "🛡")} <b>Storage:</b> <b>{h(storage_mode)}</b>{err_line}\n'
+        f'{ce(E_SHIELD, "🛡")} <b>Storage:</b> <b>{h(storage_mode)}</b>\n'
+        f'{ce(E_SPARKLES, "✨")} <b>Emoji Engine:</b> <b>{h(emoji_mode)}</b>{err_line}\n'
         f'{ce(E_FIRE, "🔥")} <b>Status:</b> <b>Online &amp; Permanent</b>'
     )
 
@@ -857,7 +976,7 @@ def _build_profile_text(user) -> str:
 
 def refresh_stats_markup() -> types.InlineKeyboardMarkup:
     kb = types.InlineKeyboardMarkup()
-    kb.add(make_btn("REFRESH STATS", style="primary", icon_id=None, callback_data="admin_refresh_stats"))
+    kb.add(make_btn("REFRESH STATS", style="primary", icon_id=E_ROCKET, callback_data="admin_refresh_stats"))
     return kb
 
 
@@ -1000,6 +1119,18 @@ def handle_callbacks(call):
         bot.answer_callback_query(call.id, "Refreshed!")
         try:
             edit_html(chat_id, message_id, _build_stats_text(), reply_markup=refresh_stats_markup())
+        except Exception:
+            pass
+        return
+
+    if call.data.startswith("bcast3_cancel:"):
+        if user_id != ADMIN_USER_ID:
+            return
+        draft_id = call.data.split(":", 1)[1]
+        delete_pending_draft(draft_id)
+        bot.answer_callback_query(call.id, "Draft cancelled!")
+        try:
+            edit_html(chat_id, message_id, f"❌ <b>Draft</b> <code>{h(draft_id)}</code> <b>cancelled.</b>")
         except Exception:
             pass
         return
