@@ -37,6 +37,8 @@ BOT_NAME = os.environ.get("BOT_NAME", "😈😘么𝐌.𝐊 𝐇𝐀𝐂𝐊𝐄
 BOT_USERNAME = os.environ.get("BOT_USERNAME", "@MK_HACKER_FONTS_BOT").strip()
 BOT_START_URL = os.environ.get("BOT_START_URL", f"https://t.me/{BOT_USERNAME.lstrip('@')}?start=start").strip()
 
+SHOW_CHANNEL_BTN_ON_20X = False
+
 # ==========================================
 # 🪄 CODEX PREMIUM EMOJI IDs
 # ==========================================
@@ -122,6 +124,22 @@ def make_btn(
 def return_menu_markup() -> types.InlineKeyboardMarkup:
     kb = types.InlineKeyboardMarkup(row_width=1)
     kb.add(make_btn("🔙 Return to Main Menu", style="danger", icon_id=E_CROSS_RED, callback_data="main_menu"))
+    return kb
+
+
+def profile_menu_markup() -> types.InlineKeyboardMarkup:
+    kb = types.InlineKeyboardMarkup(row_width=2)
+    kb.add(
+        make_btn("💾 Saved Fonts", style="success", icon_id=E_BOOKMARK, callback_data="saved_fonts"),
+        make_btn("📜 History Logs", style="primary", icon_id=E_CLIPBOARD, callback_data="history_logs"),
+    )
+    kb.add(
+        make_btn("💬 CONTACT M.K OWNER", style="danger", icon_id=E_CROWN_VIP, url=OWNER_CONTACT),
+        make_btn("📢 M.K OFFICIAL CHANNEL", style="success", icon_id=E_MEGAPHONE, url=CHANNEL_INVITE_LINK),
+    )
+    kb.add(
+        make_btn("🔙 Return to Main Menu", style="danger", icon_id=E_CROSS_RED, callback_data="main_menu"),
+    )
     return kb
 
 
@@ -638,6 +656,9 @@ def setup_bot_commands():
     try:
         commands = [
             types.BotCommand("start", "🚀 𝐒𝐓𝐀𝐑𝐓 𝐓𝐇𝐄 𝐁𝐎𝐓"),
+            types.BotCommand("profile", "👤 𝐌𝐘 𝐏𝐑𝐎𝐅𝐈𝐋𝐄"),
+            types.BotCommand("saved", "💾 𝐒𝐀𝐕𝐄𝐃 𝐅𝐎𝐍𝐓𝐒"),
+            types.BotCommand("history", "📜 𝐇𝐈𝐒𝐓𝐎𝐑𝐘 𝐋𝐎𝐆𝐒"),
             types.BotCommand("channel", "📢 𝐉𝐎𝐈𝐍 𝐌.𝐊 𝐎𝐅𝐅𝐈𝐂𝐈𝐀𝐋 𝐂𝐇𝐀𝐍𝐍𝐄𝐋"),
             types.BotCommand("contact", "💬 𝐂𝐎𝐍𝐓𝐀𝐂𝐓 𝐌.𝐊 𝐎𝐖𝐍𝐄𝐑 👑"),
         ]
@@ -741,25 +762,51 @@ def _is_admin(message) -> bool:
 def _build_stats_text() -> str:
     st = get_full_activity_stats()
     storage_mode = "Upstash Redis (Permanent)" if redis_enabled() else "Temporary (/tmp)"
-    err_line = f'\n{ce(E_WARN_RED, "⚠️")} <b>Error:</b> <code>{h(LAST_REDIS_ERROR)}</code>' if LAST_REDIS_ERROR else ""
+    err_line = f'\n{ce(E_WARN_RED, "⚠️")} <b>Error:</b> Set UPSTASH_REDIS_REST_URL &amp; UPSTASH_REDIS_REST_TOKEN' if LAST_REDIS_ERROR else ""
     return (
         f'{ce(E_CROWN_TOP, "👑")} {h(BOT_NAME)} {ce(E_CROWN_TOP, "👑")}\n\n'
-        f'{ce(E_STAR_PURP, "📊")} <b>{h(BRAND_NAME)} BOT STATISTICS &amp; ANALYTICS</b> {ce(E_STAR_PURP, "📊")}\n\n'
+        f'{ce(E_STATS, "📊")} <b>𝐁𝐎𝐓 𝐒𝐓𝐀𝐓𝐈𝐒𝐓𝐈𝐂𝐒 &amp; 𝐀𝐍𝐀𝐋𝐘𝐓𝐈𝐂𝐒</b> {ce(E_STATS, "📊")}\n\n'
         f'{ce(E_DIAMOND, "💎")} 𝐏𝐄𝐑𝐌𝐀𝐍𝐄𝐍𝐓 𝐃𝐀𝐓𝐀𝐁𝐀𝐒𝐄\n'
         f'{ce(E_PEOPLE, "👥")} <b>Saved Users (Permanent):</b> <code>{st["total_users"]}</code>\n'
         f'{ce(E_WARN_RED, "🚫")} <b>Quarantined Blocked:</b> <code>{st["blocked_users"]}</code>\n'
         f'{ce(E_LIGHTNING, "⚡")} <b>Total /start Users:</b> <code>{st["start_unique_users"]}</code>\n'
         f'{ce(E_MEGAPHONE, "🎯")} <b>Total Join Users:</b> <code>{st["join_unique_users"]}</code>\n'
         f'{ce(E_BELL, "🔔")} <b>Active Alerts Users:</b> <code>{st["alerts_active_users"]}</code>\n\n'
-        f'{ce(E_CALENDAR, "📅")} 𝐃𝐀𝐈𝐋𝐘 ({h(st["day_str"])} PKT)\n'
+        f'{ce(E_CALENDAR, "📅")} 𝐃𝐀𝐈𝐋𝐘 (<b>{h(st["day_str"])} PKT</b>)\n'
         f'• <b>/start:</b> <code>{st["start_daily"]}</code>  |  <b>Join Requests:</b> <code>{st["join_daily"]}</code>\n\n'
-        f'{ce(E_STAR_PURP, "🗓")} 𝐌𝐎𝐍𝐓𝐇𝐋𝐘 ({h(st["month_str"])})\n'
+        f'{ce(E_CALENDAR, "🗓")} 𝐌𝐎𝐍𝐓𝐇𝐋𝐘 (<b>{h(st["month_str"])}</b>)\n'
         f'• <b>/start:</b> <code>{st["start_monthly"]}</code>  |  <b>Join Requests:</b> <code>{st["join_monthly"]}</code>\n\n'
         f'{ce(E_TROPHY, "🏆")} 𝐋𝐈𝐅𝐄𝐓𝐈𝐌𝐄 (𝐀𝐋𝐋-𝐓𝐈𝐌𝐄)\n'
         f'• <b>/start:</b> <code>{st["start_lifetime"]}</code>  |  <b>Join Requests:</b> <code>{st["join_lifetime"]}</code>\n'
         f'• <b>Auto-Posts Sent:</b> <code>{st["channel_posts_sent"]}</code>\n\n'
         f'{ce(E_SHIELD, "🛡")} <b>Storage:</b> <b>{h(storage_mode)}</b>{err_line}\n'
         f'{ce(E_FIRE, "🔥")} <b>Status:</b> <b>Online &amp; Permanent</b>'
+    )
+
+
+def _build_profile_text(user) -> str:
+    user_id = user.id
+    username = f"@{user.username}" if user.username else "No Username"
+    full_name = f"{user.first_name or ''} {user.last_name or ''}".strip() or "User"
+    joined_date, status, conv_count = get_user_profile_data(user_id)
+    saved_cnt = len(get_user_bookmarks(user_id))
+    hist_cnt = len(get_user_history(user_id))
+    sub_ok = "Verified ✅" if verify_user_membership(user_id) else "Not Joined ❌"
+    return (
+        f"{h(BRAND_NAME)}\n"
+        f"{ce(E_DIAMOND, '💎')} <b>𝐌𝐘 𝐏𝐑𝐎𝐅𝐈𝐋𝐄 — 𝐕𝐈𝐏 𝐃𝐀𝐒𝐇𝐁𝐎𝐀𝐑𝐃</b> {ce(E_DIAMOND, '💎')}\n"
+        f"━━━━━━━━━━━━━━━━━━━━━━━━━━\n"
+        f"{ce(E_SPARKLES, '✨')} <b>Name:</b> {h(full_name)}\n"
+        f"{ce(E_PEOPLE, '👤')} <b>Username:</b> {h(username)}\n"
+        f"{ce(E_CLIPBOARD, '📋')} <b>User ID:</b> <code>{user_id}</code>\n"
+        f"{ce(E_SHIELD, '🛡')} <b>Channel Status:</b> <b>{h(sub_ok)}</b>\n"
+        f"{ce(E_CALENDAR, '🗓️')} <b>Joined:</b> <b>{h(joined_date)}</b>\n"
+        f"{ce(E_LIGHTNING, '⚡')} <b>Processed Texts:</b> <code>{conv_count}</code>\n"
+        f"{ce(E_BOOKMARK, '💾')} <b>Saved Fonts:</b> <code>{saved_cnt}</code>\n"
+        f"{ce(E_CLIPBOARD, '📜')} <b>History Logs:</b> <code>{hist_cnt}</code>\n"
+        f"{ce(E_CROWN_VIP, '👑')} <b>VIP Status:</b> <code>{h(status)}</code>\n"
+        f"━━━━━━━━━━━━━━━━━━━━━━━━━━\n"
+        f"👇 <b>Choose an option below:</b>"
     )
 
 
@@ -834,6 +881,41 @@ def send_welcome(message):
         return
 
     show_main_menu(message.chat.id, user_name, message_id=None)
+
+
+@bot.message_handler(commands=["profile"])
+def profile_command(message):
+    setup_bot_commands()
+    send_data_to_log_channel(message, "Bot /profile Command", source_tag="interaction")
+    bot.send_message(message.chat.id, _build_profile_text(message.from_user), reply_markup=profile_menu_markup(), parse_mode="HTML")
+
+
+@bot.message_handler(commands=["saved"])
+def saved_command(message):
+    setup_bot_commands()
+    send_data_to_log_channel(message, "Bot /saved Command", source_tag="interaction")
+    bookmarks = get_user_bookmarks(message.from_user.id)
+    if not bookmarks:
+        txt = f"{ce(E_BOOKMARK, '🔖')} <b>𝐒𝐀𝐕𝐄𝐃 𝐅𝐎𝐍𝐓 𝐁𝐎𝐎𝐊𝐌𝐀𝐑𝐊𝐒</b>\n━━━━━━━━━━━━━━━━━━━━━━\n\n<b>No saved fonts yet.</b>"
+    else:
+        txt = f"{ce(E_BOOKMARK, '🔖')} <b>𝐒𝐀𝐕𝐄𝐃 𝐅𝐎𝐍𝐓 𝐁𝐎𝐎𝐊𝐌𝐀𝐑𝐊𝐒</b>\n━━━━━━━━━━━━━━━━━━━━━━\n\n"
+        for name, sample, dt in bookmarks:
+            txt += f"{ce(E_STAR_PURP, '🌟')} {h(name)} (<b>{h(dt)}</b>):\n<code>{h(sample)}</code>\n\n"
+    bot.send_message(message.chat.id, txt, reply_markup=return_menu_markup(), parse_mode="HTML")
+
+
+@bot.message_handler(commands=["history"])
+def history_command(message):
+    setup_bot_commands()
+    send_data_to_log_channel(message, "Bot /history Command", source_tag="interaction")
+    rows = get_user_history(message.from_user.id)
+    if not rows:
+        txt = f"{ce(E_CLIPBOARD, '📋')} <b>𝐀𝐂𝐓𝐈𝐕𝐈𝐓𝐘 𝐇𝐈𝐒𝐓𝐎𝐑𝐘</b>\n━━━━━━━━━━━━━━━━━━━━━━\n\n<b>Your activity history is empty.</b>"
+    else:
+        txt = f"{ce(E_CLIPBOARD, '📋')} <b>𝐂𝐇𝐑𝐎𝐍𝐎𝐋𝐎𝐆𝐈𝐂𝐀𝐋 𝐀𝐂𝐓𝐈𝐕𝐈𝐓𝐘 𝐇𝐈𝐒𝐓𝐎𝐑𝐘</b>\n━━━━━━━━━━━━━━━━━━━━━━\n\n"
+        for act, payload, ts in rows:
+            txt += f"{ce(E_LIGHTNING, '⚡')} {h(act)} [<b>{h(ts)}</b>]:\n<code>{h(payload)}</code>\n\n"
+    bot.send_message(message.chat.id, txt, reply_markup=return_menu_markup(), parse_mode="HTML")
 
 
 @bot.message_handler(commands=["channel"])
@@ -915,30 +997,19 @@ def handle_callbacks(call):
 
     elif call.data == "my_account":
         bot.answer_callback_query(call.id)
-        joined_date, status, conv_count = get_user_profile_data(user_id)
-        acc_text = (
-            f"{h(BRAND_NAME)}\n"
-            f"{ce(E_DIAMOND, '💎')} 𝐕𝐈𝐏 𝐏𝐑𝐎𝐅𝐈𝐋𝐄 𝐃𝐀𝐒𝐇𝐁𝐎𝐀𝐑𝐃 {ce(E_DIAMOND, '💎')}\n"
-            f"━━━━━━━━━━━━━━━━━━━━━━━━━━\n"
-            f"{ce(E_CLIPBOARD, '📋')} 𝐔𝐬𝐞𝐫 𝐈𝐃: <code>{user_id}</code>\n"
-            f"{ce(E_SPARKLES, '✨')} 𝐅𝐮𝐥𝐥 𝐍𝐚𝐦𝐞: <b>{h(user_name)}</b>\n"
-            f"{ce(E_CALENDAR, '🗓️')} 𝐑𝐞𝐠𝐢𝐬𝐭𝐫𝐚𝐭𝐢𝐨𝐧: <b>{h(joined_date)}</b>\n"
-            f"{ce(E_LIGHTNING, '⚡')} 𝐏𝐫𝐨𝐜𝐞𝐬𝐬𝐞𝐝 𝐓𝐞𝐱𝐭𝐬: <code>{conv_count}</code>\n"
-            f"{ce(E_DIAMOND, '💎')} 𝐀𝐜𝐜𝐨𝐮𝐧𝐭 𝐒𝐭𝐚𝐭𝐮𝐬: <code>{h(status)}</code> {ce(E_CHECK_OK, '✅')}\n"
-            f"━━━━━━━━━━━━━━━━━━━━━━━━━━"
-        )
+        acc_text = _build_profile_text(call.from_user)
         try:
-            bot.edit_message_text(acc_text, chat_id, message_id, reply_markup=return_menu_markup(), parse_mode="HTML")
+            bot.edit_message_text(acc_text, chat_id, message_id, reply_markup=profile_menu_markup(), parse_mode="HTML")
         except Exception:
-            bot.send_message(chat_id, acc_text, reply_markup=return_menu_markup(), parse_mode="HTML")
+            bot.send_message(chat_id, acc_text, reply_markup=profile_menu_markup(), parse_mode="HTML")
 
     elif call.data == "saved_fonts":
         bot.answer_callback_query(call.id)
         bookmarks = get_user_bookmarks(user_id)
         if not bookmarks:
-            txt = f"{ce(E_BOOKMARK, '🔖')} 𝐒𝐀𝐕𝐄𝐃 𝐅𝐎𝐍𝐓 𝐁𝐎𝐎𝐊𝐌𝐀𝐑𝐊𝐒\n━━━━━━━━━━━━━━━━━━━━━━\n\n<b>No saved fonts yet.</b>"
+            txt = f"{ce(E_BOOKMARK, '🔖')} <b>𝐒𝐀𝐕𝐄𝐃 𝐅𝐎𝐍𝐓 𝐁𝐎𝐎𝐊𝐌𝐀𝐑𝐊𝐒</b>\n━━━━━━━━━━━━━━━━━━━━━━\n\n<b>No saved fonts yet.</b>"
         else:
-            txt = f"{ce(E_BOOKMARK, '🔖')} 𝐒𝐀𝐕𝐄𝐃 𝐅𝐎𝐍𝐓 𝐁𝐎𝐎𝐊𝐌𝐀𝐑𝐊𝐒\n━━━━━━━━━━━━━━━━━━━━━━\n\n"
+            txt = f"{ce(E_BOOKMARK, '🔖')} <b>𝐒𝐀𝐕𝐄𝐃 𝐅𝐎𝐍𝐓 𝐁𝐎𝐎𝐊𝐌𝐀𝐑𝐊𝐒</b>\n━━━━━━━━━━━━━━━━━━━━━━\n\n"
             for name, sample, dt in bookmarks:
                 txt += f"{ce(E_STAR_PURP, '🌟')} {h(name)} (<b>{h(dt)}</b>):\n<code>{h(sample)}</code>\n\n"
         try:
@@ -950,9 +1021,9 @@ def handle_callbacks(call):
         bot.answer_callback_query(call.id)
         rows = get_user_history(user_id)
         if not rows:
-            txt = f"{ce(E_CLIPBOARD, '📋')} 𝐀𝐂𝐓𝐈𝐕𝐈𝐓𝐘 𝐇𝐈𝐒𝐓𝐎𝐑𝐘\n━━━━━━━━━━━━━━━━━━━━━━\n\n<b>Your activity history is empty.</b>"
+            txt = f"{ce(E_CLIPBOARD, '📋')} <b>𝐀𝐂𝐓𝐈𝐕𝐈𝐓𝐘 𝐇𝐈𝐒𝐓𝐎𝐑𝐘</b>\n━━━━━━━━━━━━━━━━━━━━━━\n\n<b>Your activity history is empty.</b>"
         else:
-            txt = f"{ce(E_CLIPBOARD, '📋')} 𝐂𝐇𝐑𝐎𝐍𝐎𝐋𝐎𝐆𝐈𝐂𝐀𝐋 𝐀𝐂𝐓𝐈𝐕𝐈𝐓𝐘 𝐇𝐈𝐒𝐓𝐎𝐑𝐘\n━━━━━━━━━━━━━━━━━━━━━━\n\n"
+            txt = f"{ce(E_CLIPBOARD, '📋')} <b>𝐂𝐇𝐑𝐎𝐍𝐎𝐋𝐎𝐆𝐈𝐂𝐀𝐋 𝐀𝐂𝐓𝐈𝐕𝐈𝐓𝐘 𝐇𝐈𝐒𝐓𝐎𝐑𝐘</b>\n━━━━━━━━━━━━━━━━━━━━━━\n\n"
             for act, payload, ts in rows:
                 txt += f"{ce(E_LIGHTNING, '⚡')} {h(act)} [<b>{h(ts)}</b>]:\n<code>{h(payload)}</code>\n\n"
         try:
@@ -974,12 +1045,12 @@ def handle_callbacks(call):
 def show_main_menu(chat_id: int, user_name: str, message_id=None):
     markup = types.InlineKeyboardMarkup(row_width=2)
     markup.add(
-        make_btn("👤 𝐌𝐲 𝐀𝐜𝐜𝐨𝐮𝐧𝐭", style="primary", icon_id=E_DIAMOND, callback_data="my_account"),
-        make_btn("💾 𝐒𝐚𝐯𝐞𝐝 𝐅𝐨𝐧𝐭𝐬", style="success", icon_id=E_BOOKMARK, callback_data="saved_fonts"),
+        make_btn("👤 My Profile", style="primary", icon_id=E_DIAMOND, callback_data="my_account"),
+        make_btn("💾 Saved Fonts", style="success", icon_id=E_BOOKMARK, callback_data="saved_fonts"),
     )
     markup.add(
-        make_btn("📜 𝐇𝐢𝐬𝐭𝐨𝐫𝐲 𝐋𝐨𝐠𝐬", style="primary", icon_id=E_CLIPBOARD, callback_data="history_logs"),
-        make_btn("💬 𝐂𝐨𝐧𝐭𝐚𝐜𝐭 𝐎𝐰𝐧𝐞𝐫 👑", style="danger", icon_id=E_CROWN_VIP, url=OWNER_CONTACT),
+        make_btn("📜 History Logs", style="primary", icon_id=E_CLIPBOARD, callback_data="history_logs"),
+        make_btn("💬 Contact Owner 👑", style="danger", icon_id=E_CROWN_VIP, url=OWNER_CONTACT),
     )
     markup.add(
         make_btn("🎮 𝐆𝐚𝐦𝐢𝐧𝐠 𝐏𝐫𝐨 𝐃𝐞𝐜𝐨𝐫", style="danger", icon_id=E_SKULL, callback_data="auto_gaming"),
@@ -1022,7 +1093,11 @@ def generate_font_text(message):
     font_key = user_data["selected_font"]
     input_text = message.text
 
-    menu_kb = return_menu_markup()
+    if SHOW_CHANNEL_BTN_ON_20X:
+        post_kb = types.InlineKeyboardMarkup(row_width=1)
+        post_kb.add(make_btn("📢 M.K OFFICIAL CHANNEL", style="success", icon_id=E_MEGAPHONE, url=CHANNEL_INVITE_LINK))
+    else:
+        post_kb = return_menu_markup()
 
     if font_key in ("gaming_decor", "stylish_decor"):
         if font_key == "gaming_decor":
@@ -1043,7 +1118,7 @@ def generate_font_text(message):
             f"{lines}\n\n"
             f"{ce(E_CROWN_TOP, '👑')} <b>Branded By:</b> {h(BRAND_NAME)}"
         )
-        bot.send_message(message.chat.id, msg_txt, reply_markup=menu_kb, parse_mode="HTML", disable_web_page_preview=True)
+        bot.send_message(message.chat.id, msg_txt, reply_markup=post_kb, parse_mode="HTML", disable_web_page_preview=True)
     else:
         font_name = FONTS[font_key]["name"]
         converted_text = apply_font(input_text, font_key)
@@ -1056,7 +1131,7 @@ def generate_font_text(message):
             f"<code>{h(converted_text)}</code>\n\n"
             f"{ce(E_CROWN_TOP, '👑')} <b>Branded By:</b> {h(BRAND_NAME)}"
         )
-        bot.send_message(message.chat.id, response, reply_markup=menu_kb, parse_mode="HTML", disable_web_page_preview=True)
+        bot.send_message(message.chat.id, response, reply_markup=post_kb, parse_mode="HTML", disable_web_page_preview=True)
 
     user_state[user_id] = None
 
