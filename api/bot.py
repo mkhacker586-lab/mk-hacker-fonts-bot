@@ -9,7 +9,10 @@ from telebot import types
 # ==========================================
 # 🚀 M.K HACKER OFFICIAL CONFIG & SYSTEM CORE
 # ==========================================
-TOKEN = os.environ.get("BOT_TOKEN", os.environ.get("TELEGRAM_BOT_TOKEN", "8891413386:AAEmVXJ2CIHZUJtmL-jEWR5VDa8VgIho_CQ")).strip()
+TOKEN = os.environ.get(
+    "BOT_TOKEN",
+    os.environ.get("TELEGRAM_BOT_TOKEN", "8891413386:AAEmVXJ2CIHZUJtmL-jEWR5VDa8VgIho_CQ"),
+).strip()
 bot = telebot.TeleBot(TOKEN, threaded=False)
 
 UPSTASH_REDIS_REST_URL = os.environ.get("UPSTASH_REDIS_REST_URL", "").strip().rstrip("/")
@@ -26,7 +29,6 @@ LOG_CHANNEL_ID = int(os.environ.get("LOG_CHANNEL_ID", "-1004320753506"))        
 BROADCAST_CHANNEL_PLAIN_ID = int(os.environ.get("BROADCAST_CHANNEL_PLAIN_ID", "-1004322168174"))
 BROADCAST_CHANNEL_FIXED_ID = int(os.environ.get("BROADCAST_CHANNEL_FIXED_ID", "-1005852785909"))
 BROADCAST_CHANNEL_ASK_ID = int(os.environ.get("BROADCAST_CHANNEL_ASK_ID", "-1005658871985"))
-BROADCAST_CHANNEL_ID = BROADCAST_CHANNEL_PLAIN_ID
 
 CHANNEL_INVITE_LINK = os.environ.get("CHANNEL_LINK", "https://t.me/MK_HACKERR586").strip()
 OWNER_CONTACT = os.environ.get("OWNER_LINK", "https://t.me/MK_HACKER586").strip()
@@ -67,6 +69,11 @@ E_STATS = "5231200819986047254"
 E_CLOCK = "5440621591387980068"
 E_HEART = "5337080053119336309"
 E_PLANE = "6276295766172502413"
+
+CIRCLED_NUMS = [
+    "➊", "➋", "➌", "➍", "➎", "➏", "➐", "➑", "➒", "➓",
+    "⓫", "⓬", "⓭", "⓮", "⓯", "⓰", "⓱", "⓲", "⓳", "⓴",
+]
 
 
 def ce(emoji_id: str, fallback: str) -> str:
@@ -507,9 +514,9 @@ FONTS = {
     "f5": {"name": "𝘈𝘣𝘤 𝘐𝘵𝘢𝘭𝘪𝘤 𝘚𝘢𝘯𝘴", "map": {"A": "𝘈", "B": "𝘉", "C": "𝘊", "D": "𝘋", "E": "𝘌", "F": "𝘍", "G": "𝘎", "H": "𝘏", "I": "𝘐", "J": "𝘑", "K": "𝘒", "L": "𝘓", "M": "𝘔", "N": "𝘕", "O": "𝘖", "P": "𝘗", "Q": "𝘘", "R": "𝘙", "S": "𝘚", "T": "𝘛", "U": "𝘜", "V": "𝘝", "W": "𝘞", "X": "𝘟", "Y": "𝘠", "Z": "𝘡", "a": "𝘢", "b": "𝘣", "c": "𝘤", "d": "𝘥", "e": "𝘦", "f": "𝘧", "g": "𝘨", "h": "𝘩", "i": "𝘪", "j": "𝘫", "k": "𝘬", "l": "𝘭", "m": "𝘮", "n": "𝘯", "o": "𝘰", "p": "𝘱", "q": "𝘲", "r": "𝘳", "s": "𝘴", "t": "𝘵", "u": "𝘶", "v": "𝘷", "w": "𝘸", "x": "𝘹", "y": "𝘺", "z": "𝘻", "0": "0", "1": "1", "2": "2", "3": "3", "4": "4", "5": "5", "6": "6", "7": "7", "8": "8", "9": "9"}},
     "f6": {"name": "𝘼𝙗𝙘 𝘽𝙤𝙡𝙙 𝙄𝙩𝙖𝙡𝙞𝙘", "map": {"A": "𝘼", "B": "𝘽", "C": "𝘾", "D": "𝘿", "E": "𝙀", "F": "𝙁", "G": "𝙂", "H": "𝙃", "I": "𝙄", "J": "𝙅", "K": "𝙆", "L": "𝙇", "M": "𝙈", "N": "𝙉", "O": "𝙊", "P": "𝙋", "Q": "𝙌", "R": "𝙍", "S": "𝙎", "T": "𝙏", "U": "𝙐", "V": "𝙑", "W": "𝙒", "X": "𝓍", "Y": "𝙔", "Z": "𝙕", "a": "𝙖", "b": "𝙗", "c": "𝙘", "d": "𝙙", "e": "𝙚", "f": "𝙛", "g": "𝙜", "h": "𝙝", "i": "𝙞", "j": "𝙟", "k": "𝙠", "l": "𝙡", "m": "𝙢", "n": "𝙣", "o": "𝙤", "p": "𝙥", "q": "𝙦", "r": "𝙧", "s": "𝙨", "t": "𝙩", "u": "𝙪", "v": "𝙫", "w": "𝙬", "x": "𝙭", "y": "𝙮", "z": "𝙯", "0": "0", "1": "1", "2": "2", "3": "3", "4": "4", "5": "5", "6": "6", "7": "7", "8": "8", "9": "9"}},
     "f7": {"name": "𝙼𝚘𝚗𝚘𝚜𝚙𝚊𝚌𝚎", "map": {"A": "𝙰", "B": "𝙱", "C": "𝙲", "D": "𝙳", "E": "𝙴", "F": "𝙵", "G": "𝙶", "H": "𝙷", "I": "𝙸", "J": "𝙹", "K": "𝙺", "L": "𝙻", "M": "𝙼", "N": "𝙽", "O": "𝙾", "P": "𝙿", "Q": "𝚀", "R": "𝚁", "S": "𝚂", "T": "𝚃", "U": "𝚄", "V": "𝚅", "W": "𝚆", "X": "𝚇", "Y": "𝚈", "Z": "𝚉", "a": "𝚊", "b": "𝚋", "c": "𝚌", "d": "𝚍", "e": "𝚎", "f": "𝚏", "g": "𝚐", "h": "𝚑", "i": "𝚒", "j": "𝚓", "k": "𝚔", "l": "𝚕", "m": "𝚖", "n": "𝚗", "o": "𝚘", "p": "𝚙", "q": "𝚚", "r": "𝚛", "s": "𝚜", "t": "𝚝", "u": "𝚞", "v": "𝚟", "w": "𝚠", "x": "𝚡", "y": "𝚢", "z": "𝚣", "0": "𝟶", "1": "𝟷", "2": "𝟸", "3": "𝟹", "4": "𝟺", "5": "𝟻", "6": "𝟼", "7": "𝟽", "8": "𝟾", "9": "𝟿"}},
-    "f8": {"name": "𝔊𝔬𝔱𝔥𝔦𝔠", "map": {"A": "𝔄", "B": "𝔅", "C": "ℭ", "D": "𝔇", "E": "𝔈", "F": "𝔉", "G": "𝔊", "H": "ℌ", "I": "ℑ", "J": "𝔍", "K": "𝔎", "L": "𝔏", "M": "𝔐", "N": "𝔑", "O": "𝔒", "P": "𝔓", "Q": "𝔔", "R": "ℜ", "S": "𝔖", "T": "𝔗", "U": "𝔘", "V": "𝔙", "W": "𝔚", "X": "𝔛", "Y": "𝔜", "Z": "ℨ", "a": "𝔞", "b": "𝔟", "c": "𝔠", "d": "𝔡", "e": "ⓔ", "f": "𝔣", "g": "ℊ", "h": "𝔥", "i": "𝔦", "j": "𝔧", "k": "𝔨", "l": "ℓ", "m": "𝔪", "n": "𝔫", "o": "𝔬", "p": "𝔭", "q": "𝔮", "r": "𝔯", "s": "𝔰", "t": "𝔱", "u": "𝔲", "v": "𝔳", "w": "𝔴", "x": "𝔵", "y": "𝔶", "z": "𝔷", "0": "0", "1": "1", "2": "2", "3": "3", "4": "4", "5": "5", "6": "6", "7": "7", "8": "8", "9": "9"}},
-    "f9": {"name": "𝕭𝖔𝖑𝖉 𝕲𝖔𝖙𝔥𝔦ꓮ", "map": {"A": "𝕬", "B": "𝕭", "C": "𝕮", "D": "𝕯", "E": "𝕰", "F": "𝕱", "G": "𝕲", "H": "𝕳", "I": "𝕴", "J": "𝕵", "K": "𝕶", "L": "𝕷", "M": "𝕸", "N": "𝕹", "O": "𝕺", "P": "𝕻", "Q": "𝕼", "R": "𝕽", "S": "𝕾", "T": "𝕿", "U": "𝖀", "V": "𝖁", "W": "𝖂", "X": "𝖃", "Y": "𝕄", "Z": "𝖅", "a": "𝖆", "b": "𝖇", "c": "𝖈", "d": "𝖉", "e": "𝖊", "f": "𝖋", "g": "𝖌", "h": "𝖍", "i": "𝖎", "j": "𝖏", "k": "𝖐", "l": "𝖑", "m": "𝖒", "n": "𝖓", "o": "𝖔", "p": "𝕻", "q": "𝖖", "r": "𝖗", "s": "𝖘", "t": "𝖙", "u": "𝖚", "v": "𝖛", "w": "𝜘", "x": "𝝝", "y": "𝖞", "z": "𝖟", "0": "0", "1": "1", "2": "2", "3": "3", "4": "4", "5": "5", "6": "6", "7": "7", "8": "8", "9": "9"}},
-    "f10": {"name": "𝒞𝓊𝓇𝓈𝒾𝓋𝑒", "map": {"A": "𝒜", "B": "ℬ", "C": "𝒞", "D": "𝒟", "E": "ℰ", "F": "ℱ", "G": "𝒢", "H": "ℋ", "I": "ℐ", "J": "𝒥", "K": "𝒦", "L": "ℒ", "M": "ℳ", "N": "𝒩", "O": "𝒪", "P": "𝒫", "Q": "𝒬", "R": "ℛ", "S": "𝒮", "T": "𝒯", "U": "𝒰", "V": "𝒱", "W": "𝒲", "X": "𝒳", "Y": "𝒴", "Z": "𝒵", "a": "𝒶", "b": "𝒷", "c": "𝒸", "d": "𝒹", "e": "ℯ", "f": "𝒻", "g": "𝒊", "h": "𝒽", "i": "𝒾", "j": "𝒿", "k": "𝓀", "l": "𝓁", "m": "𝓂", "n": "𝓃", "o": "ℴ", "p": "𝓅", "q": "𝓆", "r": "𝓇", "s": "𝓈", "t": "𝓉", "u": "𝓊", "v": "𝓋", "w": "𝓌", "x": "𝓍", "y": "𝓎", "z": "𝓏", "0": "0", "1": "1", "2": "2", "3": "3", "4": "4", "5": "5", "6": "6", "7": "7", "8": "8", "9": "9"}},
+    "f8": {"name": "𝔊𝔬𝔱𝔥𝔦𝔠", "map": {"A": "𝔄", "B": "𝔅", "C": "ℭ", "D": "𝔇", "E": "𝔈", "F": "𝔉", "G": "𝔊", "H": "ℌ", "I": "ℑ", "J": "𝔍", "K": "𝔎", "L": "𝔏", "M": "𝔐", "N": "𝔑", "O": "𝔒", "P": "𝔓", "Q": "𝔔", "R": "ℜ", "S": "𝔖", "T": "𝔗", "U": "𝔘", "V": "𝔙", "W": "𝔚", "X": "𝔛", "Y": "𝔜", "Z": "ℨ", "a": "𝔞", "b": "𝔟", "c": "𝔠", "d": "𝔡", "e": "𝔢", "f": "𝔣", "g": "𝔤", "h": "𝔥", "i": "𝔦", "j": "𝔧", "k": "𝔨", "l": "𝔩", "m": "𝔪", "n": "𝔫", "o": "𝔬", "p": "𝔭", "q": "𝔮", "r": "𝔯", "s": "𝔰", "t": "𝔱", "u": "𝔲", "v": "𝔳", "w": "𝔴", "x": "𝔵", "y": "𝔶", "z": "𝔷", "0": "0", "1": "1", "2": "2", "3": "3", "4": "4", "5": "5", "6": "6", "7": "7", "8": "8", "9": "9"}},
+    "f9": {"name": "𝕭𝖔𝖑𝖉 𝕲𝖔𝖙𝔥𝔦ꓮ", "map": {"A": "𝕬", "B": "𝕭", "C": "𝕮", "D": "𝕯", "E": "𝕰", "F": "𝕱", "G": "𝕲", "H": "𝕳", "I": "𝕴", "J": "𝕵", "K": "𝕶", "L": "𝕷", "M": "𝕸", "N": "𝕹", "O": "𝕺", "P": "𝕻", "Q": "𝕼", "R": "𝕽", "S": "𝕾", "T": "𝕿", "U": "𝖀", "V": "𝖁", "W": "𝖂", "X": "𝖃", "Y": "𝖄", "Z": "𝖅", "a": "𝖆", "b": "𝖇", "c": "𝖈", "d": "𝖉", "e": "𝖊", "f": "𝖋", "g": "𝖌", "h": "𝖍", "i": "𝖎", "j": "𝖏", "k": "𝖐", "l": "𝖑", "m": "𝖒", "n": "𝖓", "o": "𝖔", "p": "𝕻", "q": "𝖖", "r": "𝖗", "s": "𝖘", "t": "𝖙", "u": "𝖚", "v": "𝖛", "w": "𝜘", "x": "𝝝", "y": "𝖞", "z": "𝖟", "0": "0", "1": "1", "2": "2", "3": "3", "4": "4", "5": "5", "6": "6", "7": "7", "8": "8", "9": "9"}},
+    "f10": {"name": "𝒞𝓊𝓇𝓈𝒾𝓋𝑒", "map": {"A": "𝒜", "B": "ℬ", "C": "𝒞", "D": "𝒟", "E": "ℰ", "F": "ℱ", "G": "𝒢", "H": "ℋ", "I": "ℐ", "J": "𝒥", "K": "𝒦", "L": "ℒ", "M": "ℳ", "N": "𝒩", "O": "𝒪", "P": "𝒫", "Q": "𝒬", "R": "ℛ", "S": "𝒮", "T": "𝒯", "U": "𝒰", "V": "𝒱", "W": "𝒲", "X": "𝒳", "Y": "𝒴", "Z": "𝒵", "a": "𝒶", "b": "𝒷", "c": "𝒸", "d": "𝒹", "e": "ℯ", "f": "𝒻", "g": "𝑔", "h": "𝒽", "i": "𝒾", "j": "𝒿", "k": "𝓀", "l": "𝓁", "m": "𝓂", "n": "𝓃", "o": "ℴ", "p": "𝓅", "q": "𝓆", "r": "𝓇", "s": "𝓈", "t": "𝓉", "u": "𝓊", "v": "𝓋", "w": "𝓌", "x": "𝓍", "y": "𝓎", "z": "𝓏", "0": "0", "1": "1", "2": "2", "3": "3", "4": "4", "5": "5", "6": "6", "7": "7", "8": "8", "9": "9"}},
     "f11": {"name": "𝓑𝓸𝓵𝓭 𝒞𝓊𝓇𝓈𝒾𝓋𝑒", "map": {"A": "𝓐", "B": "𝓑", "C": "ℭ", "D": "𝓓", "E": "𝓔", "F": "𝓕", "G": "𝓖", "H": "ℋ", "I": "𝓘", "J": "𝓙", "K": "𝓚", "L": "𝓛", "M": "𝓜", "N": "𝓝", "O": "𝓞", "P": "𝓟", "Q": "𝓠", "R": "ℛ", "S": "𝓢", "T": "𝓣", "U": "𝓤", "V": "𝓥", "W": "𝓦", "X": "𝓧", "Y": "𝓨", "Z": "𝓩", "a": "𝓪", "b": "𝓫", "c": "𝓬", "d": "𝓭", "e": "𝓮", "f": "𝓯", "g": "𝓰", "h": "𝓱", "i": "𝓲", "j": "𝓳", "k": "𝓴", "l": "𝓵", "m": "𝓶", "n": "𝓷", "o": "𝓸", "p": "𝓹", "q": "𝓺", "r": "𝓻", "s": "𝓼", "t": "𝓽", "u": "𝓾", "v": "𝓿", "w": "𝔀", "x": "𝔁", "y": "𝔂", "z": "𝔃", "0": "0", "1": "1", "2": "2", "3": "3", "4": "4", "5": "5", "6": "6", "7": "7", "8": "8", "9": "9"}},
     "f12": {"name": "🄱🅄🄱🄱🄻🄴 (Filled)", "map": {"A": "🅐", "B": "🅑", "C": "🅒", "D": "🅓", "E": "🅔", "F": "🅕", "G": "🅖", "H": "🅗", "I": "🅘", "J": "🅙", "K": "🅛", "L": "🅜", "M": "🅝", "N": "🅞", "O": "🅟", "P": "🅠", "Q": "🅡", "R": "🅢", "S": "🅣", "T": "🅤", "U": "🅥", "V": "🅦", "W": "🅧", "X": "🅨", "Y": "🅩", "Z": "🅩", "a": "🅐", "b": "🅑", "c": "🅒", "d": "🅓", "e": "🅔", "f": "🅕", "g": "🅖", "h": "🅗", "i": "🅘", "j": "🅙", "k": "🅛", "l": "🅜", "m": "🅝", "n": "🅞", "o": "🅟", "p": "🅠", "q": "🅡", "r": "🅢", "s": "🅣", "t": "🅤", "u": "🅥", "v": "🅦", "w": "🅧", "x": "🅨", "y": "🅩", "z": "🅩", "0": "⓪", "1": "①", "2": "②", "3": "③", "4": "④", "5": "⑤", "6": "⑥", "7": "⑦", "8": "⑧", "9": "⑨"}},
     "f13": {"name": "ⓃⓄⓇⓂⒶⓁ ⒸⒾⓇⒸⓁⒺ", "map": {"A": "Ⓐ", "B": "Ⓑ", "C": "Ⓒ", "D": "Ⓓ", "E": "Ⓔ", "F": "Ⓕ", "G": "Ⓖ", "H": "Ⓗ", "I": "Ⓘ", "J": "Ⓙ", "K": "Ⓚ", "L": "Ⓛ", "M": "Ⓜ", "N": "Ⓝ", "O": "Ⓞ", "P": "Ⓟ", "Q": "Ⓠ", "R": "Ⓡ", "S": "Ⓢ", "T": "Ⓣ", "U": "Ⓤ", "V": "Ⓥ", "W": "Ⓦ", "X": "Ⓧ", "Y": "Ⓨ", "Z": "Ⓩ", "a": "ⓐ", "b": "ⓑ", "c": "ⓒ", "d": "ⓓ", "e": "ⓔ", "f": "ⓕ", "g": "ⓖ", "h": "ⓗ", "i": "ⓘ", "j": "ⓙ", "k": "ⓚ", "l": "ⓛ", "m": "ⓜ", "n": "ⓝ", "o": "ⓞ", "p": "ⓟ", "q": "ⓠ", "r": "ⓡ", "s": "ⓢ", "t": "ⓣ", "u": "ⓤ", "v": "ⓥ", "w": "ⓦ", "x": "ⓧ", "y": "ⓨ", "z": "ⓩ", "0": "⓪", "1": "①", "2": "②", "3": "③", "4": "④", "5": "⑤", "6": "⑥", "7": "⑦", "8": "⑧", "9": "⑨"}},
@@ -540,7 +547,7 @@ def apply_font(text: str, font_key: str) -> str:
     return "".join(font_data["map"].get(char, char) for char in text)
 
 
-def build_gaming_decor_list(text: str) -> list[tuple[str, str]]:
+def build_gaming_decor_list(text: str) -> list[str]:
     clean = " ".join(text.strip().split())
     up = clean.upper()
     f_gothic = apply_font(clean, "f26")
@@ -554,30 +561,30 @@ def build_gaming_decor_list(text: str) -> list[tuple[str, str]]:
     f_cyber = apply_font(clean, "f28")
     f_bold_it = apply_font(clean, "f3")
     return [
-        ("Gaming 01", f"⚔️ 亗『 {f_gothic} 』亗 ⚔️"),
-        ("Gaming 02", f"☠️ •°• {f_scaps} •°• ☠️"),
-        ("Gaming 03", f"🎮 么『 {f_bold_sans} 』么 ⚡"),
-        ("Gaming 04", f"🔥 乂『 {f_old} 』乂 🔥"),
-        ("Gaming 05", f"💀 ꧁༺ {f_double} ༻꧂ 💀"),
-        ("Gaming 06", f"⚡ ッ {f_mono} ッ ⚡"),
-        ("Gaming 07", f"🎯 么『 {f_cyber} 』么 🎯"),
-        ("Gaming 08", f"🩸 ▀▄▀ {f_square} ▀▄▀ 🩸"),
-        ("Gaming 09", f"💣 亗『 {f_greek} 』亗 💣"),
-        ("Gaming 10", f"🕹️ 么 {f_bold_it} 么 🔥"),
-        ("Gaming 11", f"⚔️ ◥◣ {f_gothic} ◢◤ ⚔️"),
-        ("Gaming 12", f"☠️ 么『 {f_old} 』么 ☠️"),
-        ("Gaming 13", f"🔥 亗 {f_bold_sans} 亗 💀"),
-        ("Gaming 14", f"⚡ ꧁ {f_scaps} ꧂ ⚡"),
-        ("Gaming 15", f"🎮 么『 {f_double} 』么 🎮"),
-        ("Gaming 16", f"💀 乂 {f_cyber} 乂 ⚔️"),
-        ("Gaming 17", f"🎯 亗『 {f_mono} 』亗 🎯"),
-        ("Gaming 18", f"🩸 么 {f_greek} 么 🩸"),
-        ("Gaming 19", f"💣 ◥ {f_square} ◤ 💣"),
-        ("Gaming 20", f"🕹️ 亗『 {f_bold_it} 』亗 ⚡"),
+        f"⚔️ 亗『 {f_gothic} 』亗 ⚔️",
+        f"☠️ •°• {f_scaps} •°• ☠️",
+        f"🎮 么『 {f_bold_sans} 』么 ⚡",
+        f"🔥 乂『 {f_old} 』乂 🔥",
+        f"💀 ꧁༺ {f_double} ༻꧂ 💀",
+        f"⚡ ッ {f_mono} ッ ⚡",
+        f"🎯 么『 {f_cyber} 』么 🎯",
+        f"🩸 ▀▄▀ {f_square} ▀▄▀ 🩸",
+        f"💣 亗『 {f_greek} 』亗 💣",
+        f"🕹️ 么 {f_bold_it} 么 🔥",
+        f"⚔️ ◥◣ {f_gothic} ◢◤ ⚔️",
+        f"☠️ 么『 {f_old} 』么 ☠️",
+        f"🔥 亗 {f_bold_sans} 亗 💀",
+        f"⚡ ꧁ {f_scaps} ꧂ ⚡",
+        f"🎮 么『 {f_double} 』么 🎮",
+        f"💀 乂 {f_cyber} 乂 ⚔️",
+        f"🎯 亗『 {f_mono} 』亗 🎯",
+        f"🩸 么 {f_greek} 么 🩸",
+        f"💣 ◥ {f_square} ◤ 💣",
+        f"🕹️ 亗『 {f_bold_it} 』亗 ⚡",
     ]
 
 
-def build_stylish_decor_list(text: str) -> list[tuple[str, str]]:
+def build_stylish_decor_list(text: str) -> list[str]:
     clean = " ".join(text.strip().split())
     f_script = apply_font(clean, "f11")
     f_serif = apply_font(clean, "f1")
@@ -590,26 +597,26 @@ def build_stylish_decor_list(text: str) -> list[tuple[str, str]]:
     f_italic = apply_font(clean, "f2")
     f_circle = apply_font(clean, "f13")
     return [
-        ("Stylish 01", f"👑 ꧁༺ {f_script} ༻꧂ 👑"),
-        ("Stylish 02", f"✨ ✧･ﾟ: * {f_serif} *:･ﾟ✧ ✨"),
-        ("Stylish 03", f"💎 么『 {f_double} 』么 🌟"),
-        ("Stylish 04", f"🌸 ꧁ {f_royal} ꧂ 🌸"),
-        ("Stylish 05", f"🦋 ✧ {f_aes} ✧ 🦋"),
-        ("Stylish 06", f"💫 么『 {f_curs} 』么 💫"),
-        ("Stylish 07", f"👑 •°• {f_scaps} •°• 👑"),
-        ("Stylish 08", f"✨ ༺ {f_bold_sans} ༻ ✨"),
-        ("Stylish 09", f"💎 ✧･ﾟ {f_italic} ﾟ･✧ 💎"),
-        ("Stylish 10", f"🌟 么『 {f_circle} 』么 🌟"),
-        ("Stylish 11", f"👑 ꧁༺ {f_royal} ༻꧂ ✨"),
-        ("Stylish 12", f"🦋 么『 {f_script} 』么 👑"),
-        ("Stylish 13", f"💫 ✧ {f_double} ✧ 💎"),
-        ("Stylish 14", f"🌸 ༺ {f_serif} ༻ 🌸"),
-        ("Stylish 15", f"✨ 么『 {f_aes} 』么 ✨"),
-        ("Stylish 16", f"💎 ꧁ {f_curs} ꧂ 💎"),
-        ("Stylish 17", f"👑 ✧･ﾟ {f_scaps} ﾟ･✧ 👑"),
-        ("Stylish 18", f"🌟 么『 {f_bold_sans} 』么 🦋"),
-        ("Stylish 19", f"💫 ༺ {f_italic} ༻ 💫"),
-        ("Stylish 20", f"🌸 么『 {f_royal} 』么 👑"),
+        f"👑 ꧁༺ {f_script} ༻꧂ 👑",
+        f"✨ ✧･ﾟ: * {f_serif} *:･ﾟ✧ ✨",
+        f"💎 么『 {f_double} 』么 🌟",
+        f"🌸 ꧁ {f_royal} ꧂ 🌸",
+        f"🦋 ✧ {f_aes} ✧ 🦋",
+        f"💫 么『 {f_curs} 』么 💫",
+        f"👑 •°• {f_scaps} •°• 👑",
+        f"✨ ༺ {f_bold_sans} ༻ ✨",
+        f"💎 ✧･ﾟ {f_italic} ﾟ･✧ 💎",
+        f"🌟 么『 {f_circle} 』么 🌟",
+        f"👑 ꧁༺ {f_royal} ༻꧂ ✨",
+        f"🦋 么『 {f_script} 』么 👑",
+        f"💫 ✧ {f_double} ✧ 💎",
+        f"🌸 ༺ {f_serif} ༻ 🌸",
+        f"✨ 么『 {f_aes} 』么 ✨",
+        f"💎 ꧁ {f_curs} ꧂ 💎",
+        f"👑 ✧･ﾟ {f_scaps} ﾟ･✧ 👑",
+        f"🌟 么『 {f_bold_sans} 』么 🦋",
+        f"💫 ༺ {f_italic} ༻ 💫",
+        f"🌸 么『 {f_royal} 』么 👑",
     ]
 
 
@@ -644,7 +651,7 @@ def verify_user_membership(user_id: int) -> bool:
 
 
 # ==========================================
-# 📊 DATA LOG CHANNEL FUNCTION (database_module / mk_log_chat_module STYLE)
+# 📊 DATA LOG CHANNEL FUNCTION
 # ==========================================
 def send_data_to_log_channel(message, source_action: str, source_tag: str = "start"):
     try:
@@ -887,7 +894,7 @@ def handle_callbacks(call):
         bot.answer_callback_query(call.id)
         prompt_msg = (
             f"{ce(E_SKULL, '🎮')} <b>Gaming Pro Auto-Decor Selected!</b>\n\n"
-            f"✍️ <b>Please write your text in English</b> (name, clan, or tag). I will send <b>20 different gaming styles</b> one by one so you can copy each one separately."
+            f"✍️ <b>Please write your text in English</b> (name, clan, or tag). I will generate <b>20 different gaming styles</b> in one post."
         )
         markup = types.InlineKeyboardMarkup()
         markup.add(make_btn("🔙 𝑹𝒆𝒕𝒖𝒓𝒏 𝒕𝒐 𝑴𝒂𝒊𝒏 𝑴𝒆𝒏𝒖", style="danger", icon_id=E_CROSS_RED, callback_data="main_menu"))
@@ -898,7 +905,7 @@ def handle_callbacks(call):
         bot.answer_callback_query(call.id)
         prompt_msg = (
             f"{ce(E_CROWN_TOP, '✨')} <b>Stylish Auto-Decor Selected!</b>\n\n"
-            f"✍️ <b>Please write your text in English</b> (bio, title, or quote). I will send <b>20 different stylish styles</b> one by one so you can copy each one separately."
+            f"✍️ <b>Please write your text in English</b> (bio, title, or quote). I will generate <b>20 different stylish styles</b> in one post."
         )
         markup = types.InlineKeyboardMarkup()
         markup.add(make_btn("🔙 𝑹𝒆𝒕𝒖𝒓𝒏 𝒕𝒐 𝑴𝒂𝒊𝒏 𝑴𝒆𝒏𝒖", style="danger", icon_id=E_CROSS_RED, callback_data="main_menu"))
@@ -1032,17 +1039,18 @@ def generate_font_text(message):
             font_name = "✨ 𝐒𝐭𝐲𝐥𝐢𝐬𝐡 𝐀𝐮𝐭𝐨 𝐃𝐞𝐜𝐨𝐫"
             items = build_stylish_decor_list(input_text)
 
-        log_activity_enterprise(user_id, f"Generated 20x: {font_name}", items[0][1][:35])
-        save_font_bookmark(user_id, font_name, items[0][1])
-        last_generated_font[user_id] = {"font_name": font_name, "converted_text": items[0][1]}
+        log_activity_enterprise(user_id, f"Generated 20x: {font_name}", items[0][:35])
+        save_font_bookmark(user_id, font_name, items[0])
+        last_generated_font[user_id] = {"font_name": font_name, "converted_text": items[0]}
 
-        for idx, (label, val) in enumerate(items, 1):
-            msg_txt = (
-                f"<b>{idx:02d}. {h(label)}</b>\n"
-                f"<code>{h(val)}</code>"
-            )
-            kb = ch_markup if idx == len(items) else None
-            bot.send_message(message.chat.id, msg_txt, reply_markup=kb, parse_mode="HTML", disable_web_page_preview=True)
+        lines = "\n".join(f"{CIRCLED_NUMS[i]} ┊ <code>{h(val)}</code>" for i, val in enumerate(items))
+        msg_txt = (
+            f"{ce(E_FIRE, '🔥')} <b>20 Styles — {h(font_name)}</b> {ce(E_FIRE, '🔥')}\n"
+            f"<i>Tap any style below to copy individually:</i>\n\n"
+            f"{lines}\n\n"
+            f"{ce(E_CROWN_TOP, '👑')} <b>Branded By:</b> {h(BRAND_NAME)}"
+        )
+        bot.send_message(message.chat.id, msg_txt, reply_markup=ch_markup, parse_mode="HTML", disable_web_page_preview=True)
     else:
         font_name = FONTS[font_key]["name"]
         converted_text = apply_font(input_text, font_key)
