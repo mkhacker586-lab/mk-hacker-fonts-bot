@@ -79,21 +79,6 @@ E_CLOCK = "5440621591387980068"
 E_HEART = "5337080053119336309"
 E_PLANE = "6276295766172502413"
 
-# Custom Emoji Digits (0-9) + Arrow (➤) for 70-font counters
-E_ARROW = "5298831909059573013"
-DIGIT_EMOJI_IDS = {
-    "0": ("5253962871049564199", "0"),
-    "1": ("5249450556933550940", "1"),
-    "2": ("5251425391486183744", "2"),
-    "3": ("5249051365493190415", "3"),
-    "4": ("5249195616264795562", "4"),
-    "5": ("5255905553477021167", "5"),
-    "6": ("5255784757521821225", "6"),
-    "7": ("5256094781146149805", "7"),
-    "8": ("5253491966540263514", "8"),
-    "9": ("5255932912418697495", "9"),
-}
-
 SERIF_MAP = {
     "A": "𝐀", "B": "𝐁", "C": "𝐂", "D": "𝐃", "E": "𝐄", "F": "𝐅", "G": "𝐆", "H": "𝐇", "I": "𝐈",
     "J": "𝐉", "K": "𝐊", "L": "𝐋", "M": "𝐌", "N": "𝐍", "O": "𝐎", "P": "𝐏", "Q": "𝐐", "R": "𝐑",
@@ -323,7 +308,7 @@ def redis_cmd(*args):
             },
             method="POST",
         )
-        with urllib.request.urlopen(req, timeout=4) as resp:
+        with urllib.request.urlopen(req, timeout=3) as resp:
             parsed = json.loads(resp.read().decode("utf-8"))
             if isinstance(parsed, dict) and parsed.get("error"):
                 LAST_REDIS_ERROR = str(parsed["error"])
@@ -350,7 +335,7 @@ def redis_pipeline(commands: list):
             },
             method="POST",
         )
-        with urllib.request.urlopen(req, timeout=4) as resp:
+        with urllib.request.urlopen(req, timeout=3) as resp:
             data = json.loads(resp.read().decode("utf-8"))
             if isinstance(data, list):
                 LAST_REDIS_ERROR = ""
@@ -463,7 +448,6 @@ def save_user_enterprise(user_id: int, username: str, full_name: str, source_tag
     users_set_key = f"{SHARED_KEY_PREFIX}:users_set"
     bot_users_key = f"{BOT_KEY_PREFIX}:users_set"
     blocked_key = f"{BOT_KEY_PREFIX}:blocked_users_set"
-    user_key = f"{BOT_KEY_PREFIX}:user:{uid_str}"
 
     local_users = _read_local_set(USERS_DB_FILE)
     local_users.add(int(user_id))
@@ -785,9 +769,7 @@ def apply_font(text: str, font_key: str) -> str:
 
 
 def _format_num(i: int) -> str:
-    n = i + 1
-    digits = "".join(ce(DIGIT_EMOJI_IDS[ch][0], DIGIT_EMOJI_IDS[ch][1]) for ch in str(n))
-    return f'{ce(E_ARROW, "➤")} {digits} ┊'
+    return f"{i + 1}."
 
 
 def build_gaming_decor_list(text: str) -> list[str]:
@@ -1079,7 +1061,7 @@ def _is_admin(message) -> bool:
 def _build_stats_text() -> str:
     st = get_full_activity_stats()
     storage_mode = "Upstash Redis (Permanent)" if redis_enabled() else "Temporary (/tmp)"
-    emoji_mode = "Live Custom Digits (0-9) + Fallback Log"
+    emoji_mode = "Live Custom + Fallback Log"
     err_line = f'\n{ce(E_WARN_RED, "⚠️")} <b>Error:</b> Set UPSTASH_REDIS_REST_URL &amp; UPSTASH_REDIS_REST_TOKEN' if LAST_REDIS_ERROR else ""
     day_serif = to_serif(f"{st['day_str']} PKT")
     month_serif = to_serif(st["month_str"])
