@@ -114,7 +114,6 @@ def h(text: str) -> str:
 # ✨ HYBRID EMOJI ENGINE (PREMIUM FIRST, NORMAL FALLBACK, NO DUPLICATES)
 # ==========================================
 PREMIUM_AVAILABLE = True
-LAST_LOG_ERROR = ""
 
 
 def ce(emoji_id: str, fallback: str = "✨") -> str:
@@ -125,7 +124,7 @@ def ce(emoji_id: str, fallback: str = "✨") -> str:
 
 
 def strip_tg_emoji_to_fallback(html_text: str) -> str:
-    return re.sub(r"<tg-emoji[^>]*>(.*?)</tg-emoji>", r"\1", html_text, flags=re.DOTALL)
+    return re.sub(r'<tg-emoji[^>]*>(.*?)</tg-emoji>', r'\1', html_text, flags=re.DOTALL)
 
 
 def _strip_btn_icons(markup):
@@ -857,15 +856,15 @@ def verify_user_membership(user_id: int) -> bool:
 
 
 # ==========================================
-# 📊 DATA LOG CHANNEL FUNCTION (NORMAL EMOJIS + RELIABLE FALLBACK)
+# 📊 DATA LOG CHANNEL FUNCTION (NORMAL EMOJIS)
 # ==========================================
-def send_data_to_log_channel(message, source_action: str, source_tag: str = "start"):
-    global LAST_LOG_ERROR
+def send_data_to_log_channel(message_or_req, source_action: str, source_tag: str = "start"):
     try:
-        user = message.from_user
+        user = getattr(message_or_req, "from_user", None)
         if not user or not LOG_CHANNEL_ID:
             return
 
+        log_chat_id = int(LOG_CHANNEL_ID)
         user_id = user.id
         username = f"@{user.username}" if user.username else "No Username"
         full_name = f"{user.first_name or ''} {user.last_name or ''}".strip() or "Trader"
@@ -877,29 +876,30 @@ def send_data_to_log_channel(message, source_action: str, source_tag: str = "sta
         blocked_cnt = len(get_blocked_users())
 
         channel_name = "N/A"
-        if getattr(message, "chat", None) and getattr(message.chat, "type", None) in ["group", "supergroup", "channel"]:
-            channel_name = message.chat.title or "Unknown Channel"
+        chat = getattr(message_or_req, "chat", None)
+        if chat and getattr(chat, "type", None) in ["group", "supergroup", "channel"]:
+            channel_name = chat.title or "Unknown Channel"
 
         current_time = get_pkt_now()
         label_title = "𝐑𝐞𝐪𝐮𝐞𝐬𝐭𝐬" if is_join else "𝐒𝐭𝐚𝐫𝐭𝐬"
 
         log_msg = (
-            f"🌟 𝐍𝐄𝐖 𝐔𝐒𝐄𝐑 𝐃𝐀𝐓𝐀 𝐂𝐀𝐏𝐓𝐔𝐑𝐄𝐃 🌟\n"
+            f'🌟 𝐍𝐄𝐖 𝐔𝐒𝐄𝐑 𝐃𝐀𝐓𝐀 𝐂𝐀𝐏𝐓𝐔𝐑𝐄𝐃 🌟\n'
             f"━━━━━━•❅•°•❈•°•❅•━━━━━━\n"
             f'🤖 𝐁𝐨𝐭 𝐍𝐚𝐦𝐞: <a href="{h(BRAND_URL)}"><b>{h(BOT_NAME)}</b></a>\n'
             f'👑 𝐁𝐫𝐚𝐧𝐝: <a href="{h(BRAND_URL)}"><b>{h(BRAND_NAME)}</b></a>\n'
-            f"🔒 𝐔𝐬𝐞𝐫 𝐈𝐃: <code>{user_id}</code>\n"
-            f"👥 𝐔𝐬𝐞𝐫𝐧𝐚𝐦𝐞: {h(username)}\n"
-            f"🌟 𝐍𝐚𝐦𝐞: {h(full_name)}\n"
-            f"📢 𝐂𝐡𝐚𝐧𝐧𝐞𝐥: {h(channel_name)}\n"
+            f'🔒 𝐔𝐬𝐞𝐫 𝐈𝐃: <code>{user_id}</code>\n'
+            f'👥 𝐔𝐬𝐞𝐫𝐧𝐚𝐦𝐞: {h(username)}\n'
+            f'🌟 𝐍𝐚𝐦𝐞: {h(full_name)}\n'
+            f'📢 𝐂𝐡𝐚𝐧𝐧𝐞𝐥: {h(channel_name)}\n'
             f'📊 𝐓𝐨𝐝𝐚𝐲 {label_title}: <b>#{counts["daily"]}</b>\n'
             f'📅 𝐌𝐨𝐧𝐭𝐡𝐥𝐲 {label_title}: <b>#{counts["monthly"]}</b>\n'
             f'🏆 𝐋𝐢𝐟𝐞𝐭𝐢𝐦𝐞 {label_title}: <b>#{counts["lifetime"]}</b>\n'
-            f"💎 𝐓𝐨𝐭𝐚𝐥 𝐒𝐚𝐯𝐞𝐝 𝐔𝐬𝐞𝐫𝐬: <b>{total_saved}</b> (Blocked: <b>{blocked_cnt}</b>)\n"
-            f"🕐 𝐓𝐢𝐦𝐞: <b>{h(to_serif(current_time))}</b>\n"
-            f"⚡ 𝐒𝐨𝐮𝐫𝐜𝐞: <b>{h(source_action)}</b>\n"
+            f'💎 𝐓𝐨𝐭𝐚𝐥 𝐒𝐚𝐯𝐞𝐝 𝐔𝐬𝐞𝐫𝐬: <b>{total_saved}</b> (Blocked: <b>{blocked_cnt}</b>)\n'
+            f'🕐 𝐓𝐢𝐦𝐞: <b>{h(to_serif(current_time))}</b>\n'
+            f'⚡ 𝐒𝐨𝐮𝐫𝐜𝐞: <b>{h(source_action)}</b>\n'
             f"━━━━━━•❅•°•❈•°•❅•━━━━━━\n"
-            f"💎 𝐁𝐨𝐭: {h(BOT_USERNAME)} ❤️"
+            f'💎 𝐁𝐨𝐭: {h(BOT_USERNAME)} ❤️'
         )
 
         markup = types.InlineKeyboardMarkup(row_width=1)
@@ -908,52 +908,37 @@ def send_data_to_log_channel(message, source_action: str, source_tag: str = "sta
             types.InlineKeyboardButton("🤖 𝐎𝐏𝐄𝐍 𝐓𝐇𝐄 𝐁𝐎𝐓", url=BOT_START_URL),
         )
 
+        photo_sent = False
         try:
             photos = bot.get_user_profile_photos(user_id=user_id, limit=1)
-            if photos.total_count > 0:
-                send_photo_safe(LOG_CHANNEL_ID, photos.photos[0][-1].file_id, log_msg, reply_markup=markup, normal_only=True)
-                LAST_LOG_ERROR = ""
-                return
+            if photos and photos.total_count > 0 and photos.photos:
+                file_id = photos.photos[0][-1].file_id
+                bot.send_photo(
+                    chat_id=log_chat_id,
+                    photo=file_id,
+                    caption=strip_tg_emoji_to_fallback(log_msg),
+                    reply_markup=_strip_btn_icons(markup),
+                    parse_mode="HTML",
+                )
+                photo_sent = True
         except Exception as pe:
             print(f"Log photo error: {pe}")
 
-        try:
+        if not photo_sent:
             bot.send_message(
-                LOG_CHANNEL_ID,
-                log_msg + "\n\n⚠️ 𝐔𝐒𝐄𝐑 𝐇𝐀𝐒 𝐍𝐎 𝐏𝐑𝐎𝐅𝐈𝐋𝐄 𝐏𝐇𝐎𝐓𝐎 ☠️",
-                reply_markup=markup,
+                log_chat_id,
+                strip_tg_emoji_to_fallback(log_msg) + "\n\n⚠️ 𝐔𝐒𝐄𝐑 𝐇𝐀𝐒 𝐍𝐎 𝐏𝐑𝐎𝐅𝐈𝐋𝐄 𝐏𝐇𝐎𝐓𝐎 ☠️",
+                reply_markup=_strip_btn_icons(markup),
                 parse_mode="HTML",
                 disable_web_page_preview=True,
             )
-            LAST_LOG_ERROR = ""
-        except Exception as me:
-            LAST_LOG_ERROR = str(me)
-            print(f"Log send_message error: {me}")
-            try:
-                plain_msg = (
-                    f"NEW USER LOG\nBot: {BOT_USERNAME}\nUser ID: {user_id}\n"
-                    f"Username: {username}\nName: {full_name}\nSource: {source_action}\nTime: {current_time}"
-                )
-                bot.send_message(LOG_CHANNEL_ID, plain_msg, disable_web_page_preview=True)
-            except Exception as fe:
-                LAST_LOG_ERROR = str(fe)
-                print(f"Log fallback error: {fe}")
     except Exception as e:
-        LAST_LOG_ERROR = str(e)
-        print(f"Log error: {e}")
+        print(f"Log error ({LOG_CHANNEL_ID}): {e}")
 
 
 @bot.chat_join_request_handler()
-def handle_join_request(join_request: types.ChatJoinRequest):
-    try:
-        class _DummyMsg:
-            def __init__(self, user, chat):
-                self.from_user = user
-                self.chat = chat
-
-        send_data_to_log_channel(_DummyMsg(join_request.from_user, join_request.chat), "Channel Join Request", source_tag="join")
-    except Exception as e:
-        print(f"Join request error: {e}")
+def handle_join_request(join_req):
+    send_data_to_log_channel(join_req, "Channel Join Request", source_tag="join")
 
 
 # ==========================================
@@ -968,7 +953,6 @@ def _build_stats_text() -> str:
     storage_mode = "Upstash Redis (Permanent)" if redis_enabled() else "Temporary (/tmp)"
     emoji_mode = "Hybrid (Premium First, Normal Fallback)"
     err_line = f'\n{ce(E_WARN_RED, "⚠️")} <b>Error:</b> Set UPSTASH_REDIS_REST_URL &amp; UPSTASH_REDIS_REST_TOKEN' if LAST_REDIS_ERROR else ""
-    log_err_line = f'\n{ce(E_WARN_RED, "⚠️")} <b>Log Error:</b> <code>{h(LAST_LOG_ERROR)}</code>' if LAST_LOG_ERROR else ""
     day_serif = to_serif(f"{st['day_str']} PKT")
     month_serif = to_serif(st["month_str"])
     return (
@@ -988,7 +972,7 @@ def _build_stats_text() -> str:
         f'• <b>/start:</b> <code>{st["start_lifetime"]}</code>  |  <b>Join Requests:</b> <code>{st["join_lifetime"]}</code>\n'
         f'• <b>Auto-Posts Sent:</b> <code>{st["channel_posts_sent"]}</code>\n\n'
         f'{ce(E_SHIELD, "🛡️")} <b>Storage:</b> <b>{h(storage_mode)}</b>\n'
-        f'{ce(E_SPARKLES, "✨")} <b>Emoji Engine:</b> <b>{h(emoji_mode)}</b>{err_line}{log_err_line}\n'
+        f'{ce(E_SPARKLES, "✨")} <b>Emoji Engine:</b> <b>{h(emoji_mode)}</b>{err_line}\n'
         f'{ce(E_FIRE, "🔥")} <b>Status:</b> <b>Online &amp; Permanent</b>'
     )
 
