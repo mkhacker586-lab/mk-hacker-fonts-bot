@@ -47,8 +47,8 @@ CUSTOM_EMOJI_MODE = "live_custom_only_bot_normal_log"
 E_ROCKET = "5188481279963715781"
 E_CROWN_VIP = "6217457162348663884"
 E_CROWN_TOP = "5217822164362739968"
-E_FIRE = "5424972470023104089"
-E_SKULL = "5370842086658546991"
+E_FIRE = "5990073381720953601"
+E_SKULL = "5990073381720953601"
 E_DEVIL = "5370856741086960948"
 E_KISS = "5373189724372474575"
 E_GAMING = "5467583879948803288"
@@ -68,21 +68,16 @@ E_LIGHTNING = "5456140674028019486"
 E_BOOKMARK = "5222444124698853913"
 E_CLIPBOARD = "5197269100878907942"
 E_BOT = "5983534401386976295"
-E_TROPHY = "5188344996356448758"
+E_TROPHY = "6267149259653518704"
 E_WARN_RED = "5420323339723881652"
 E_CALENDAR = "5413879192267805083"
 E_BELL = "6264510702329797113"
 E_PIN = "5397782960512444700"
 E_PEOPLE = "5453957997418004470"
 E_STATS = "5231200819986047254"
-E_CLOCK = "5958272262745365730"
+E_CLOCK = "5440621591387980068"
 E_HEART = "5337080053119336309"
 E_PLANE = "6276295766172502413"
-
-CIRCLED_NUMS = [
-    "➊", "➋", "➌", "➍", "➎", "➏", "➐", "➑", "➒", "➓",
-    "⓫", "⓬", "⓭", "⓮", "⓯", "⓰", "⓱", "⓲", "⓳", "⓴",
-]
 
 SERIF_MAP = {
     "A": "𝐀", "B": "𝐁", "C": "𝐂", "D": "𝐃", "E": "𝐄", "F": "𝐅", "G": "𝐆", "H": "𝐇", "I": "𝐈",
@@ -142,14 +137,6 @@ def _strip_btn_icons(markup):
 
             btn.to_dict = _clean_dict
     return markup
-
-
-def btn_label(live_text: str, normal_text: str = "") -> str:
-    return live_text
-
-
-def brand_badge_html() -> str:
-    return ""
 
 
 def brand_text_html() -> str:
@@ -697,14 +684,105 @@ def apply_font(text: str, font_key: str) -> str:
     return "".join(font_data["map"].get(char, char) for char in text)
 
 
+def _format_num(i: int) -> str:
+    n = i + 1
+    return f"{n:02d}."
+
+
 def build_gaming_decor_list(text: str) -> list[str]:
     clean = " ".join(text.strip().split())
-    return [f"⚔️ 亗『 {apply_font(clean, 'f26')} 』亗", f"🎮 •°• {apply_font(clean, 'f15')} •°•", f"🔥 么『 {apply_font(clean, 'f4')} 』么"]
+    out: list[str] = []
+
+    # 20 Emoji + Symbols (Gaming)
+    g_emoji_sym = [
+        ("⚔️", "亗『", "』亗", "f26"), ("🎮", "•°•", "•°•", "f15"), ("🔥", "么『", "』么", "f4"),
+        ("🔫", "【", "】", "f9"), ("💣", "⚡『", "』⚡", "f3"), ("🛡️", "꧁", "꧂", "f27"),
+        ("🎯", "『", "』", "f14"), ("🕹️", "★彡", "彡★", "f28"), ("🧨", "╋", "╋", "f8"),
+        ("🩸", "『×", "×』", "f23"), ("🏆", "『★", "★』", "f1"), ("💥", "◈", "◈", "f7"),
+        ("⚡", "⧼", "⧽", "f24"), ("🏹", "◄", "►", "f6"), ("🪖", "『▲", "▲』", "f22"),
+        ("🚀", "⋘", "⋙", "f5"), ("🚨", "【!", "!】", "f30"), ("💀", "☠『", "』☠", "f26"),
+        ("🦾", "『+", "+』", "f12"), ("🎲", "『#", "#』", "f13"),
+    ]
+    for em, pre, suf, fk in g_emoji_sym:
+        out.append(f"{em} {pre} {apply_font(clean, fk)} {suf}")
+
+    # 10 Symbols Only (No Emoji, Gaming)
+    g_sym_only = [
+        ("亗『", "』亗", "f26"), ("『×", "×』", "f9"), ("【", "】", "f3"),
+        ("╋", "╋", "f27"), ("◄", "►", "f4"), ("『▲", "▲』", "f14"),
+        ("⋘", "⋙", "f7"), ("⧼", "⧽", "f28"), ("◈", "◈", "f15"),
+        ("『#", "#』", "f23"),
+    ]
+    for pre, suf, fk in g_sym_only:
+        out.append(f"{pre} {apply_font(clean, fk)} {suf}")
+
+    # 20 Emoji Only (No Symbols, Gaming)
+    g_emoji_only = [
+        ("⚔️", "f26"), ("🎮", "f4"), ("🔥", "f3"), ("🔫", "f9"), ("💣", "f27"),
+        ("🛡️", "f1"), ("🎯", "f7"), ("🕹️", "f14"), ("🧨", "f28"), ("🩸", "f23"),
+        ("🏆", "f6"), ("💥", "f5"), ("⚡", "f22"), ("🏹", "f24"), ("🪖", "f30"),
+        ("🚀", "f12"), ("🚨", "f13"), ("💀", "f26"), ("🦾", "f4"), ("🎲", "f3"),
+    ]
+    for em, fk in g_emoji_only:
+        out.append(f"{em} {apply_font(clean, fk)}")
+
+    # 20 Plain Text Fonts (No Emoji, No Symbols, Gaming)
+    g_plain_keys = [
+        "f26", "f9", "f3", "f4", "f1", "f7", "f14", "f28", "f23", "f6",
+        "f5", "f22", "f24", "f30", "f12", "f13", "f27", "f2", "f15", "f25",
+    ]
+    for fk in g_plain_keys:
+        out.append(apply_font(clean, fk))
+
+    return out
 
 
 def build_stylish_decor_list(text: str) -> list[str]:
     clean = " ".join(text.strip().split())
-    return [f"🌈 ꧁༺ {apply_font(clean, 'f11')} ༻꧂", f"💎 ✧･ﾟ: * {apply_font(clean, 'f1')} *:･ﾟ✧", f"👑 ꧁ {apply_font(clean, 'f29')} ꧂"]
+    out: list[str] = []
+
+    # 20 Emoji + Symbols (Stylish)
+    s_emoji_sym = [
+        ("🌈", "꧁༺", "༻꧂", "f11"), ("💎", "✧･ﾟ:*", "*:･ﾟ✧", "f1"), ("👑", "꧁", "꧂", "f29"),
+        ("✨", "⋆｡°✩", "✩°｡⋆", "f10"), ("🌸", "✿", "✿", "f2"), ("🦋", "༺", "༻", "f11"),
+        ("💫", "☾", "☽", "f29"), ("💖", "♡", "♡", "f10"), ("🌟", "✦", "✦", "f2"),
+        ("🕊️", "ღ", "ღ", "f11"), ("🌷", "❀", "❀", "f29"), ("🔮", "❖", "❖", "f10"),
+        ("🌙", "｡･:*:･ﾟ", "ﾟ･:*:･｡", "f2"), ("☀️", "☼", "☼", "f11"), ("🎀", "˚₊·", "·₊˚", "f29"),
+        ("🧸", "༺♡", "♡༻", "f10"), ("🦢", "✧", "✧", "f2"), ("💐", "✽", "✽", "f11"),
+        ("🎐", "༄", "༅", "f29"), ("🪷", "❊", "❊", "f10"),
+    ]
+    for em, pre, suf, fk in s_emoji_sym:
+        out.append(f"{em} {pre} {apply_font(clean, fk)} {suf}")
+
+    # 10 Symbols Only (No Emoji, Stylish)
+    s_sym_only = [
+        ("꧁༺", "༻꧂", "f11"), ("✧･ﾟ:*", "*:･ﾟ✧", "f1"), ("⋆｡°✩", "✩°｡⋆", "f10"),
+        ("✿", "✿", "f29"), ("༺", "༻", "f2"), ("☾", "☽", "f11"),
+        ("♡", "♡", "f10"), ("✦", "✦", "f29"), ("❖", "❖", "f2"),
+        ("｡･:*:･ﾟ", "ﾟ･:*:･｡", "f11"),
+    ]
+    for pre, suf, fk in s_sym_only:
+        out.append(f"{pre} {apply_font(clean, fk)} {suf}")
+
+    # 20 Emoji Only (No Symbols, Stylish)
+    s_emoji_only = [
+        ("🌈", "f11"), ("💎", "f1"), ("👑", "f29"), ("✨", "f10"), ("🌸", "f2"),
+        ("🦋", "f11"), ("💫", "f29"), ("💖", "f10"), ("🌟", "f2"), ("🕊️", "f11"),
+        ("🌷", "f29"), ("🔮", "f10"), ("🌙", "f2"), ("☀️", "f11"), ("🎀", "f29"),
+        ("🧸", "f10"), ("🦢", "f2"), ("💐", "f11"), ("🎐", "f29"), ("🪷", "f10"),
+    ]
+    for em, fk in s_emoji_only:
+        out.append(f"{em} {apply_font(clean, fk)}")
+
+    # 20 Plain Text Fonts (No Emoji, No Symbols, Stylish)
+    s_plain_keys = [
+        "f11", "f1", "f29", "f10", "f2", "f16", "f17", "f18", "f19", "f20",
+        "f21", "f8", "f5", "f6", "f11", "f1", "f29", "f10", "f2", "f13",
+    ]
+    for fk in s_plain_keys:
+        out.append(apply_font(clean, fk))
+
+    return out
 
 
 user_state = {}
@@ -743,6 +821,41 @@ def verify_user_membership(user_id: int) -> bool:
 # ==========================================
 # 📊 DATA LOG CHANNEL FUNCTION (NORMAL EMOJIS)
 # ==========================================
+def build_log_post_text(
+    user,
+    channel_name: str,
+    counts: dict,
+    total_saved: int,
+    blocked_cnt: int,
+    current_time: str,
+    source_action: str,
+    is_join: bool,
+) -> str:
+    username = f"@{user.username}" if user.username else "No Username"
+    full_name = f"{user.first_name or ''} {user.last_name or ''}".strip() or "Trader"
+    label_title = "𝐑𝐞𝐪𝐮𝐞𝐬𝐭𝐬" if is_join else "𝐒𝐭𝐚𝐫𝐭𝐬"
+    return (
+        f"🔥☠️ 𝐌.𝐊 𝐇𝐀𝐂𝐊𝐄𝐑 — 𝐃𝐀𝐓𝐀 𝐋𝐎𝐆 𝐒𝐘𝐒𝐓𝐄𝐌 ☠️🔥\n"
+        f"━━━━━━•❅•°•❈•°•❅•━━━━━━\n"
+        f"🤖 𝐁𝐨𝐭 𝐍𝐚𝐦𝐞: {h(BOT_NAME)}\n"
+        f"👑 𝐁𝐫𝐚𝐧𝐝: {h(BRAND_NAME)}\n"
+        f"🆔 𝐔𝐬𝐞𝐫 𝐈𝐃: <code>{user.id}</code>\n"
+        f"🕵🏻‍♂️ 𝐔𝐬𝐞𝐫𝐧𝐚𝐦𝐞: {h(username)}\n"
+        f"📛 𝐅𝐮𝐥𝐥 𝐍𝐚𝐦𝐞: {h(full_name)}\n"
+        f"📢 𝐂𝐡𝐚𝐧𝐧𝐞𝐥: {h(channel_name)}\n"
+        f"📊 𝐓𝐨𝐝𝐚𝐲 {label_title}: <b>#{counts['daily']}</b>\n"
+        f"📅 𝐌𝐨𝐧𝐭𝐡𝐥𝐲 {label_title}: <b>#{counts['monthly']}</b>\n"
+        f"🏆 𝐋𝐢𝐟𝐞𝐭𝐢𝐦𝐞 {label_title}: <b>#{counts['lifetime']}</b>\n"
+        f"💎 𝐓𝐨𝐭𝐚𝐥 𝐒𝐚𝐯𝐞𝐝 𝐔𝐬𝐞𝐫𝐬: <b>{total_saved}</b> (Blocked: <b>{blocked_cnt}</b>)\n"
+        f"🕐 𝐃𝐚𝐭𝐞 &amp; 𝐓𝐢𝐦𝐞: <b>{h(current_time)}</b>\n"
+        f"⚡ 𝐀𝐜𝐭𝐢𝐨𝐧 𝐒𝐨𝐮𝐫𝐜𝐞: <b>{h(source_action)}</b>\n"
+        f"━━━━━━•❅•°•❈•°•❅•━━━━━━\n"
+        f"💎 𝐒𝐘𝐒𝐓𝐄𝐌: <b>ACTIVE &amp; OPERATIONAL</b> ⚡\n"
+        f"🔥 𝐁𝐨𝐭: {h(BOT_USERNAME)} ☠️\n"
+        f"━━━━━━•❅•°•❈•°•❅•━━━━━━"
+    )
+
+
 def send_data_to_log_channel(message, source_action: str, source_tag: str = "start"):
     try:
         user = message.from_user
@@ -753,37 +866,36 @@ def send_data_to_log_channel(message, source_action: str, source_tag: str = "sta
         user_id = user.id
         username = f"@{user.username}" if user.username else "No Username"
         full_name = f"{user.first_name or ''} {user.last_name or ''}".strip() or "Trader"
-        save_user_enterprise(user_id, username, full_name, source_tag=source_tag)
-
         is_join = "Join Request" in source_action
-        counts = increment_activity_counters("join" if is_join else "start")
-        req_number = counts["lifetime"]
-        chat_type = getattr(message.chat, "type", "private") if getattr(message, "chat", None) else "private"
-        current_time = to_serif(get_pkt_now())
+        event_type = "join" if is_join else "start"
 
-        log_msg = (
-            "🔥☠️ 𝐌.𝐊 𝐇𝐀𝐂𝐊𝐄𝐑 — 𝐒𝐘𝐒𝐓𝐄𝐌 𝐋𝐎𝐆 ☠️🔥\n"
-            "━━━━━━•❅•°•❈•°•❅•━━━━━━\n"
-            f"🤖 𝐁𝐨𝐭 𝐍𝐚𝐦𝐞: {h(BOT_NAME)}\n"
-            f"👑 𝐁𝐫𝐚𝐧𝐝: {h(BRAND_NAME)}\n"
-            f"🆔 𝐔𝐬𝐞𝐫 𝐈𝐃: <code>{user_id}</code>\n"
-            f"🕵🏻‍♂️ 𝐔𝐬𝐞𝐫𝐧𝐚𝐦𝐞: {h(username)}\n"
-            f"✨ 𝐅𝐮𝐥𝐥 𝐍𝐚𝐦𝐞: {h(full_name)}\n"
-            f"💬 𝐂𝐡𝐚𝐭 𝐓𝐲𝐩𝐞: {h(chat_type)}\n"
-            f"🏆 𝐓𝐨𝐭𝐚𝐥 𝐀𝐜𝐭𝐢𝐯𝐢𝐭𝐲: <b>#{h(req_number)}</b>\n"
-            f"🛡️ 𝐒𝐞𝐜𝐮𝐫𝐢𝐭𝐲: <b>Verified</b> ✅\n"
-            f"📅 𝐃𝐚𝐭𝐞 &amp; 𝐓𝐢𝐦𝐞: <b>{h(current_time)}</b>\n"
-            f"⚡ 𝐀𝐜𝐭𝐢𝐨𝐧 𝐒𝐨𝐮𝐫𝐜𝐞: <b>{h(source_action)}</b>\n"
-            "━━━━━━•❅•°•❈•°•❅•━━━━━━\n"
-            "💎 𝐒𝐘𝐒𝐓𝐄𝐌: <b>ACTIVE &amp; OPERATIONAL</b>\n"
-            f"🔥 𝐁𝐨𝐭: {h(BOT_USERNAME)} ☠️\n"
-            "━━━━━━•❅•°•❈•°•❅•━━━━━━"
+        save_user_enterprise(user_id, username, full_name, source_tag=source_tag)
+        counts = increment_activity_counters(event_type)
+        stats = get_full_activity_stats()
+        total_saved = stats["total_users"]
+        blocked_cnt = stats["blocked_users"]
+
+        channel_name = "N/A"
+        chat_obj = getattr(message, "chat", None)
+        if chat_obj and getattr(chat_obj, "type", "") in ["group", "supergroup", "channel"]:
+            channel_name = getattr(chat_obj, "title", None) or "Unknown Channel"
+
+        current_time = get_pkt_now("%d %b %Y, %I:%M %p")
+        log_msg = build_log_post_text(
+            user=user,
+            channel_name=channel_name,
+            counts=counts,
+            total_saved=total_saved,
+            blocked_cnt=blocked_cnt,
+            current_time=current_time,
+            source_action=source_action,
+            is_join=is_join,
         )
 
         markup = types.InlineKeyboardMarkup(row_width=1)
         markup.add(
-            types.InlineKeyboardButton("💬 𝐂𝐇𝐀𝐓 𝐖𝐈𝐓𝐇 𝐔𝐒𝐄𝐑", url=f"tg://user?id={user_id}"),
-            types.InlineKeyboardButton("🤖 𝐎𝐏𝐄𝐍 𝐓𝐇𝐄 𝐁𝐎𝐓", url=BOT_START_URL),
+            make_btn("💬 𝐂𝐇𝐀𝐓 𝐖𝐈𝐓𝐇 𝐔𝐒𝐄𝐑", style="primary", icon_id=E_CHAT, url=f"tg://user?id={user_id}"),
+            make_btn("🤖 𝐎𝐏𝐄𝐍 𝐓𝐇𝐄 𝐁𝐎𝐓", style="success", icon_id=E_BOT, url=BOT_START_URL),
         )
 
         try:
@@ -796,13 +908,13 @@ def send_data_to_log_channel(message, source_action: str, source_tag: str = "sta
 
         bot.send_message(
             log_chat_id,
-            log_msg,
+            log_msg + "\n\n⚠️ 𝐔𝐒𝐄𝐑 𝐇𝐀𝐒 𝐍𝐎 𝐏𝐑𝐎𝐅𝐈𝐋𝐄 𝐏𝐇𝐎𝐓𝐎 ☠️",
             reply_markup=markup,
             parse_mode="HTML",
             disable_web_page_preview=True,
         )
     except Exception as e:
-        print(f"Log error: {e}")
+        print(f"M.K HACKER LOG ERROR: {e}")
 
 
 @bot.chat_join_request_handler()
@@ -1196,6 +1308,19 @@ def process_bcast3_reply(message):
     send_html(message.chat.id, _build_bcast_report("Broadcast 3 (Custom)", res))
 
 
+def _send_chunked_decor_message(chat_id: int, font_name: str, icon: str, items: list[str], post_kb):
+    chunk_size = 30
+    total_chunks = (len(items) + chunk_size - 1) // chunk_size
+    for part_idx in range(total_chunks):
+        start = part_idx * chunk_size
+        chunk = items[start:start + chunk_size]
+        lines = "\n".join(f"{_format_num(start + i)} <code>{h(val)}</code>" for i, val in enumerate(chunk))
+        header = f"{ce(E_FIRE, '')} <b>{icon} {h(font_name)} ({part_idx + 1}/{total_chunks})</b> {ce(E_FIRE, '')}\n\n"
+        footer = f"\n\n{ce(E_CROWN_TOP, '')} <b>𝐁𝐫𝐚𝐧𝐝𝐞𝐝 𝐁𝐲:</b> {brand_text_html()}"
+        kb = post_kb if part_idx == total_chunks - 1 else None
+        send_html(chat_id, header + lines + footer, reply_markup=kb)
+
+
 @bot.message_handler(
     func=lambda message: bool(
         message.from_user
@@ -1224,13 +1349,7 @@ def generate_font_text(message):
         log_activity_enterprise(user_id, f"Generated: {font_name}", items[0][:35])
         save_font_bookmark(user_id, font_name, items[0])
         last_generated_font[user_id] = {"font_name": font_name, "converted_text": items[0]}
-        lines = "\n".join(f"{CIRCLED_NUMS[i]} ┊ <code>{h(val)}</code>" for i, val in enumerate(items))
-        msg_txt = (
-            f"{ce(E_FIRE, '')} <b>{icon} {h(font_name)}</b> {ce(E_FIRE, '')}\n\n"
-            f"{lines}\n\n"
-            f"{ce(E_CROWN_TOP, '')} <b>𝐁𝐫𝐚𝐧𝐝𝐞𝐝 𝐁𝐲:</b> {brand_text_html()}"
-        )
-        send_html(message.chat.id, msg_txt, reply_markup=post_kb)
+        _send_chunked_decor_message(message.chat.id, font_name, icon, items, post_kb)
     else:
         font_name = FONTS[font_key]["name"]
         converted_text = apply_font(input_text, font_key)
