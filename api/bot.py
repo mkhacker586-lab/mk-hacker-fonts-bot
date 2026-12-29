@@ -332,7 +332,7 @@ def redis_cmd(*args):
             },
             method="POST",
         )
-        with urllib.request.urlopen(req, timeout=8) as resp:
+        with urllib.request.urlopen(req, timeout=4) as resp:
             parsed = json.loads(resp.read().decode("utf-8"))
             if isinstance(parsed, dict) and parsed.get("error"):
                 LAST_REDIS_ERROR = str(parsed["error"])
@@ -359,7 +359,7 @@ def redis_pipeline(commands: list):
             },
             method="POST",
         )
-        with urllib.request.urlopen(req, timeout=8) as resp:
+        with urllib.request.urlopen(req, timeout=4) as resp:
             data = json.loads(resp.read().decode("utf-8"))
             if isinstance(data, list):
                 LAST_REDIS_ERROR = ""
@@ -1035,7 +1035,7 @@ def verify_user_membership(user_id: int) -> bool:
         return member.status in ["member", "creator", "administrator", "restricted"]
     except Exception as e:
         print(f"Subscription check error: {e}")
-    return False
+    return True
 
 
 # ==========================================
@@ -1241,10 +1241,7 @@ def set_hook_command(message):
     parts = (message.text or "").split(maxsplit=1)
     target_url = parts[1].strip() if len(parts) > 1 else WEBHOOK_URL
     try:
-        ok = bot.set_webhook(
-            url=target_url,
-            allowed_updates=["message", "callback_query", "chat_join_request", "channel_post", "edited_channel_post"],
-        )
+        ok = bot.set_webhook(url=target_url)
         send_html(
             message.chat.id,
             f'{ce(E_CHECK_OK, "✅")} <b>{brand_text_html()} Webhook Updated!</b>\n'
@@ -1263,29 +1260,37 @@ def send_welcome(message):
     user_id = message.from_user.id
     user_name = message.from_user.first_name or "User"
 
-    if not verify_user_membership(user_id):
-        markup = types.InlineKeyboardMarkup(row_width=1)
-        markup.add(
-            make_btn("𝐉𝐎𝐈𝐍 𝐌.𝐊 𝐎𝐅𝐅𝐈𝐂𝐈𝐀𝐋 𝐂𝐇𝐀𝐍𝐍𝐄𝐋", style="success", icon_id=E_MEGAPHONE, url=CHANNEL_INVITE_LINK),
-            make_btn("𝐉𝐎𝐈𝐍𝐄𝐃 / 𝐂𝐎𝐍𝐅𝐈𝐑𝐌", style="primary", icon_id=E_CHECK_OK, callback_data="check_join"),
-            make_btn(contact_owner_btn_text(), style="danger", icon_id=E_CROWN_TOP, url=OWNER_CONTACT),
-        )
-        text = (
-            f"{ce(E_SPARKLES, '✨')} 𝐇𝐞𝐥𝐥𝐨 {h(user_name)}!\n\n"
-            f"{ce(E_SIREN, '🚨')} 𝐒𝐘𝐒𝐓𝐄𝐌 𝐀𝐂𝐂𝐄𝐒𝐒 𝐑𝐄𝐒𝐓𝐑𝐈𝐂𝐓𝐄𝐃\n\n"
-            f"{ce(E_LOCK, '🔒')} <b>Join our OFFICIAL CHANNEL to unlock bot access.</b>\n\n"
-            f"{ce(E_PIN, '📌')} <b>After joining, click:</b>\n"
-            f"{ce(E_CHECK_OK, '✅')} 𝐉𝐎𝐈𝐍𝐄𝐃 / 𝐂𝐎𝐍𝐅𝐈𝐑𝐌"
-        )
-        send_html(message.chat.id, text, reply_markup=markup)
-        return
+    try:
+        if not verify_user_membership(user_id):
+            markup = types.InlineKeyboardMarkup(row_width=1)
+            markup.add(
+                make_btn("𝐉𝐎𝐈𝐍 𝐌.𝐊 𝐎𝐅𝐅𝐈𝐂𝐈𝐀𝐋 𝐂𝐇𝐀𝐍𝐍𝐄𝐋", style="success", icon_id=E_MEGAPHONE, url=CHANNEL_INVITE_LINK),
+                make_btn("𝐉𝐎𝐈𝐍𝐄𝐃 / 𝐂𝐎𝐍𝐅𝐈𝐑𝐌", style="primary", icon_id=E_CHECK_OK, callback_data="check_join"),
+                make_btn(contact_owner_btn_text(), style="danger", icon_id=E_CROWN_TOP, url=OWNER_CONTACT),
+            )
+            text = (
+                f"{ce(E_SPARKLES, '✨')} 𝐇𝐞𝐥𝐥𝐨 {h(user_name)}!\n\n"
+                f"{ce(E_SIREN, '🚨')} 𝐒𝐘𝐒𝐓𝐄𝐌 𝐀𝐂𝐂𝐄𝐒𝐒 𝐑𝐄𝐒𝐓𝐑𝐈𝐂𝐓𝐄𝐃\n\n"
+                f"{ce(E_LOCK, '🔒')} <b>Join our OFFICIAL CHANNEL to unlock bot access.</b>\n\n"
+                f"{ce(E_PIN, '📌')} <b>After joining, click:</b>\n"
+                f"{ce(E_CHECK_OK, '✅')} 𝐉𝐎𝐈𝐍𝐄𝐃 / 𝐂𝐎𝐍𝐅𝐈𝐑𝐌"
+            )
+            send_html(message.chat.id, text, reply_markup=markup)
+            return
 
-    show_main_menu(message.chat.id, user_name, message_id=None)
+        show_main_menu(message.chat.id, user_name, message_id=None)
+    except Exception as e:
+        print(f"START_MENU_ERR: {e}")
+        try:
+            bot.send_message(message.chat.id, f"Start error: {e}")
+        except Exception:
+            pass
+
     try:
         setup_bot_commands()
         send_data_to_log_channel(message, "Bot /start Command", source_tag="start")
     except Exception as e:
-        print(f"Log error: {e}")
+        print(f"START_LOG_ERR: {e}")
 
 
 @bot.message_handler(commands=["profile"])
@@ -1740,8 +1745,9 @@ class handler(BaseHTTPRequestHandler):
             self.wfile.write(b"OK")
         except Exception as e:
             print(f"Webhook error: {e}")
-            self.send_response(500)
+            self.send_response(200)
             self.end_headers()
+            self.wfile.write(b"OK")
 
     def do_GET(self):
         self.send_response(200)
